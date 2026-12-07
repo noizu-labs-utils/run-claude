@@ -1,5 +1,7 @@
 """Tests for run_claude.profiles inspection helpers."""
 
+import re
+
 import pytest
 
 from run_claude.profiles import (
@@ -200,8 +202,13 @@ def test_inspect_zai_pro_alt_defaults_to_tyna(monkeypatch, tmp_path):
 
         extra_names = {item.model_name for item in inspection.extended}
         assert "zai-alt/glm-5.3-flash[1m]" in extra_names
-        assert "zai-alt/glm-5.3[1m]" in extra_names
-        assert "zai-oa-alt/glm-5.3" in extra_names
+        assert "zai-alt/glm-5.4[1m]" in extra_names
+        assert "zai-oa-alt/glm-5.4" in extra_names
+        assert "zai-alt/glm-5.4 (sub, low)" in extra_names
+        # glm-5.4 replaced the non-flash glm-5.3 ids (2026-12-07)
+        assert not any(
+            re.search(r"/glm-5\.3(?!-flash)", name) for name in extra_names
+        )
         assert "zai-alt/opus" not in extra_names
         assert "zai/opus" not in extra_names
     finally:

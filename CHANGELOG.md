@@ -1,5 +1,8 @@
 # Changelog — utilities/agent/run-claude
 
+## 2026-12-07
+- glm-5.4 replaces the non-flash glm-5.3 in the `anthropic`, `zai-pro` and `zai-alt` profiles (and so in `zai4-pro` / `zai4-alt` and `zai-pro-alt`, which share those lists through anchors). Removed 32 `extended` ids: `glm-5.3`, `glm-5.3[1m]`, `glm-5.3 (sub, max)` and `glm-5.3 (sub, max)[1m]` across the zai, zai-alt, zai-oa, zai-oa-alt and alibaba families. Each one already had its glm-5.4 twin in the same list. Added `glm-5.4 (sub, low)` and `glm-5.4 (sub)` (zai and zai-alt), so the zai4 profiles list every glm-5.4 variant in the catalog. The glm-5.3-flash ids and every tier slot are unchanged. The glm-5.3 catalog entries stay, and other profiles still list them.
+
 ## 2026-11-26
 - `docs/howto/stop-hook-grading.md`: the Alibaba score lane default is the GA `decision-model` id (owner word 2026-11-26; `decision-model-preview` is retired but still recognised by the genai SystemOne adapter) and the howto now bounds the grader input at 6,000 characters of rendered transcript per call.
 

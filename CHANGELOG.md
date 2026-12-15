@@ -2,6 +2,7 @@
 
 ## 2026-12-16
 - `strata/qwen3.8-flash` (local qwen 3.8 flash on localhost:8080 via tunnel) added to the `alibaba-paid` profile's extended list (already in `anthropic` and `zai-pro`/`zai4-pro` from d3792c8); user override `~/.config/run-claude/user.profiles.yaml` updated to match.
+- `.secrets` values may now be `file:<path>` references (e.g. `STRATA_API_KEY: "file:~/.strata-api-key"`): `load_secrets` reads the file's trimmed text as the secret, so the local strata key file is the single source of truth; unreadable refs omit the key instead of passing a literal path.
 
 ## 2026-12-15
 - New `local` profile = copy of `anthropic` (Claude fable/opus, shared `&anthropic-extended` list) with sonnet `strata/qwen3.8-flash` and haiku `zeno/socrates-1`; the old Ollama/vLLM/LM Studio `local` profile is renamed `local-ollama` (direct to develop).

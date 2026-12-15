@@ -96,6 +96,24 @@ def generate_random_password(length: int = 32) -> str:
     return password
 
 
+def _resolve_secret_file_ref(value: Any) -> Any:
+    """Resolve a `file:<path>` secret value (e.g. `file:~/.strata-api-key`).
+
+    Reads the file's trimmed text as the secret, so a key file can be the
+    single source of truth without copying its value into .secrets. A missing
+    or unreadable file yields None (the key is omitted, never a literal path).
+    """
+    if not isinstance(value, str) or not value.startswith("file:"):
+        return value
+    ref = value[len("file:"):].strip()
+    path = Path(os.path.expanduser(ref))
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError as e:
+        print(f"Warning: secret file reference {ref} unreadable ({e}); key omitted", file=sys.stderr)
+        return None
+
+
 def load_secrets(debug: bool = False) -> SecretsConfig:
     """
     Load secrets from configuration file.
@@ -128,6 +146,8 @@ def load_secrets(debug: bool = False) -> SecretsConfig:
 
         if not isinstance(data, dict):
             raise ValueError(f"Secrets file must contain a YAML dictionary, got {type(data)}")
+
+        data = {key: _resolve_secret_file_ref(value) for key, value in data.items()}
 
         if debug:
             keys = list(data.keys())

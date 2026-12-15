@@ -627,7 +627,9 @@ def test_local_profile_offers_dory_optin_not_slot(monkeypatch, tmp_path):
     _pin_builtin_profile_resolution(monkeypatch, tmp_path)
     clear_caches()
     try:
-        profile = load_profile("local")
+        # Renamed local -> local-ollama on 2026-12-15 (local is now the
+        # anthropic copy with self-hosted sonnet/haiku).
+        profile = load_profile("local-ollama")
         assert profile is not None
         # 2026-11-11 (#80 follow-up): dory stays opt-in on the extended list —
         # haiku keeps localhost local-small (user decision; slot mapping reverted).
@@ -676,3 +678,29 @@ def test_hydrate_expands_nested_extra_headers(monkeypatch):
     # Unset vars keep the placeholder (existing convention).
     assert out.litellm_params["api_key"] == "os.environ/CF_LITELLM_UNSET"
     assert out.litellm_params["drop_params"] is True
+
+
+def test_local_profile_is_anthropic_copy_with_selfhosted_sonnet_haiku(monkeypatch, tmp_path):
+    from run_claude.profiles import load_model_definitions, load_profile
+
+    _pin_builtin_profile_resolution(monkeypatch, tmp_path)
+    clear_caches()
+    try:
+        local = load_profile("local")
+        anthropic = load_profile("anthropic")
+        assert local is not None and anthropic is not None
+        # 2026-12-15: sonnet/haiku on the tunneled self-hosted models.
+        assert local.meta.sonnet_model == "strata/qwen3.8-flash"
+        assert local.meta.haiku_model == "zeno/socrates-1"
+        assert local.meta.opus_model == anthropic.meta.opus_model
+        assert local.meta.fable_model == anthropic.meta.fable_model
+        # Extended list shared with anthropic via the YAML anchor.
+        assert list(local.meta.extended) == list(anthropic.meta.extended)
+        models = load_model_definitions(force_reload=True, quiet=True)
+        for name, port in (("strata/qwen3.8-flash", 8080), ("zeno/socrates-1", 11435)):
+            params = models[name].litellm_params
+            assert params["api_base"] == f"http://localhost:{port}/v1"
+            # Key by reference only, never inlined.
+            assert params["api_key"] == "os.environ/STRATA_API_KEY"
+    finally:
+        clear_caches()

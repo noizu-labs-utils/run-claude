@@ -1,6 +1,7 @@
 # Changelog — utilities/agent/run-claude
 
 ## 2026-12-15
+- New `local` profile = copy of `anthropic` (Claude fable/opus, shared `&anthropic-extended` list) with sonnet `strata/qwen3.8-flash` and haiku `zeno/socrates-1`; the old Ollama/vLLM/LM Studio `local` profile is renamed `local-ollama` (direct to develop).
 - Local OpenAI-compatible models `strata/qwen3.8-flash` (localhost:8080, strata on noizu.server via ssh tunnel) and `zeno/socrates-1` (localhost:11435, Zeno on 192.168.68.59 via ssh tunnel) added to `anthropic` and `zai-pro` (so `zai4-pro`); key `STRATA_API_KEY` from `.secrets` (d3792c8, 64a1084, direct to develop). Tunnels: trl-infra `tools/model-tunnels/model-tunnels.sh`.
 
 ## 2026-12-07

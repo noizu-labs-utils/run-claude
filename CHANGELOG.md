@@ -1,5 +1,8 @@
 # Changelog — utilities/agent/run-claude
 
+## 2026-12-15
+- Local OpenAI-compatible models `strata/qwen3.8-flash` (localhost:8080, strata on noizu.server via ssh tunnel) and `zeno/socrates-1` (localhost:11435, Zeno on 192.168.68.59 via ssh tunnel) added to `anthropic` and `zai-pro` (so `zai4-pro`); key `STRATA_API_KEY` from `.secrets` (d3792c8, 64a1084, direct to develop). Tunnels: trl-infra `tools/model-tunnels/model-tunnels.sh`.
+
 ## 2026-12-07
 - glm-5.4 replaces the non-flash glm-5.3 in the `anthropic`, `zai-pro` and `zai-alt` profiles (and so in `zai4-pro` / `zai4-alt` and `zai-pro-alt`, which share those lists through anchors). Removed 32 `extended` ids: `glm-5.3`, `glm-5.3[1m]`, `glm-5.3 (sub, max)` and `glm-5.3 (sub, max)[1m]` across the zai, zai-alt, zai-oa, zai-oa-alt and alibaba families. Each one already had its glm-5.4 twin in the same list. Added `glm-5.4 (sub, low)` and `glm-5.4 (sub)` (zai and zai-alt), so the zai4 profiles list every glm-5.4 variant in the catalog. The glm-5.3-flash ids and every tier slot are unchanged. The glm-5.3 catalog entries stay, and other profiles still list them.
 

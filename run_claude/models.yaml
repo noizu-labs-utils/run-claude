@@ -8376,6 +8376,51 @@ model_list:
       input: [text]
       output: [text]
     supports_tools: true
+# zeno: socrates-1 served OpenAI-compatible by the Zeno desktop app on this Mac
+# (127.0.0.1:11435). Same STRATA_API_KEY. Slow decode (~7.6 tok/s measured
+# 2026-12-15); OpenAI tool calls verified. Context window not published.
+- model_name: "zeno/socrates-1"
+  litellm_params:
+    model: openai/socrates-1
+    api_base: http://localhost:11435/v1
+    api_key: os.environ/STRATA_API_KEY
+    drop_params: true
+    max_tokens: 8192
+    timeout: 900
+    additional_drop_params: ["context_management", "thinking"]
+  metadata:
+    provider: local
+    description: "Zeno socrates-1 (local Zeno desktop app, localhost:11435)"
+    strengths: "Free, private, no rate limits, tool calls"
+    weaknesses: "Slow decode (~7.6 tok/s); requires the Zeno desktop app running"
+
+    pricing:
+      text:
+        in: 0
+        out: 0
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: free
+    limits:
+      max_input_tokens:
+      max_output_tokens: 8192
+      max_thinking_tokens:
+    thinking:
+      supported:
+      levels:
+      default_level:
+    tokens_per_second: 7.6
+    notes: requires the Zeno desktop app (ai.zeno.desktop) running and STRATA_API_KEY
+    context_window:
+    modalities:
+      input: [text]
+      output: [text]
+    supports_tools: true
 - model_name: "local-coder"
   litellm_params:
     model: ollama/qwen2.5-coder:32b

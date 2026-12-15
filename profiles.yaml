@@ -900,6 +900,7 @@ alibaba-paid:
   - "alibaba-paid/qwen3.8-flash"
   - "alibaba-paid/qwen3.6-flash"
   - "alibaba-paid/deepseek-v4.1-flash"
+  - "strata/qwen3.8-flash"
 
 # Alibaba Token Plan — all-DeepSeek ladder
 # Tiers (2026-10):

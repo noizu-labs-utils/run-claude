@@ -4071,8 +4071,6 @@ model_list:
     strengths: "Code-specialized glm-5; thinking.type honored natively"
     weaknesses: "No reasoning_effort support (pre-5.2)"
 
-# Zai - Tyna account (second subscription via ZAI_SUB_KEY_TYNA)
-
     pricing:
       text:
         in: 0.8

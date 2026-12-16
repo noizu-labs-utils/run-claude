@@ -12,8 +12,9 @@ The app mirrors `run_claude/profiles.py` resolution logic exactly:
 - **Models** — `run_claude/models.yaml` (installation) first, then
   `~/.config/run-claude/models.yaml` (user override) which replaces entries by
   `model_name`; an override without its own description inherits the previous
-  entry's metadata. Family clones (`zai/…` → `zai-alt/…`, `zai-oa/…` →
-  `zai-oa-alt/…`) are synthesized for missing destinations.
+  entry's metadata. Family clones (declared in `keys.py` `FAMILY_CLONES`) are
+  synthesized for missing destinations; the list is empty as of 2026-12-16, the
+  `zai-alt/…` / `zai-oa-alt/…` clones having been retired.
 - **Profiles** — 4-tier first-match-wins chain:
   `~/.config/run-claude/user.profiles.yaml` → `~/.config/run-claude/profiles.yaml`
   → `<repo>/user.profiles.yaml` → `<repo>/profiles.yaml`. A `model: null`

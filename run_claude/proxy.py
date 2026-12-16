@@ -1818,7 +1818,7 @@ def ensure_models(model_defs: list[dict[str, Any]], debug: bool = False, wait_fo
 def ensure_catalog_family(target: str, debug: bool = False) -> tuple[int, int, int]:
     """Register catalog models matching a keys-switch target if they aren't live.
 
-    ``keys switch zai-alt tyna`` only rebinds models already in the gateway.
+    ``keys switch <family> <key>`` only rebinds models already in the gateway.
     Pull the family from the catalog (including synthesized clones) and add it.
     """
     from .keys import matches_target

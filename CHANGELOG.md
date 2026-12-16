@@ -1,6 +1,7 @@
 # Changelog — utilities/agent/run-claude
 
 ## 2026-12-16
+- **zai-alt lane retired (INFRAS-057, branch `chore/retire-zai-alt`)** — the second Z.AI subscription ran out of credit (429 `[1113] Insufficient balance or no resource package`), so Keith retired the lane. Removed the `zai-alt`, `zai-alt-x`, `zai-pro-alt` and `zai4-alt` profiles and 116 `zai-alt/*` / `zai-oa-alt/*` ids from `profiles.yaml`; `FAMILY_CLONES` in `keys.py` is now empty (mechanism kept, so a recharged account is one entry to restore). The `tyna` named key survives: `keys switch zai tyna` still re-points the whole `zai/*` family, which is the supported path back. Tests rewritten to absence guards plus a `tyna`-binding test (197 pass). Docs updated: PROJ-HOWTO, PROJ-FAQ, PROJ-HOWTO.summary, SECRETS.md, model-explorer/README.
 - `strata/qwen3.8-flash` (local qwen 3.8 flash on localhost:8080 via tunnel) added to the `alibaba-paid` profile's extended list (already in `anthropic` and `zai-pro`/`zai4-pro` from d3792c8); user override `~/.config/run-claude/user.profiles.yaml` updated to match.
 - `.secrets` values may now be `file:<path>` references (e.g. `STRATA_API_KEY: "file:~/.strata-api-key"`): `load_secrets` reads the file's trimmed text as the secret, so the local strata key file is the single source of truth; unreadable refs omit the key instead of passing a literal path.
 

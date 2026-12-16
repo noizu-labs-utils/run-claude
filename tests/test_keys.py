@@ -33,7 +33,10 @@ def test_family_match_does_not_bleed_into_tyna():
     assert keys.matches_target("zai/opus", "zai/opus")
 
 
-def test_family_match_does_not_bleed_into_zai_alt():
+def test_alt_family_matching_is_pure_string_logic():
+    """The zai-alt lane is gone from the catalog (2026-12-16), but family_of and
+    matches_target are generic helpers: a hand-written alt id must still not
+    bleed into the plain zai/* family."""
     assert keys.family_of("zai-alt/opus") == "zai-alt"
     assert not keys.matches_target("zai-alt/haiku", "zai")
     assert not keys.matches_target("zai-oa-alt/glm-5.3", "zai-oa")
@@ -60,31 +63,34 @@ def test_hydrate_stamps_api_key_name(monkeypatch, tmp_path):
     assert params["api_key_name"] == "zai"
 
 
-def test_hydrate_zai_alt_independent_of_zai_family(monkeypatch, tmp_path):
+def test_hydrate_family_bindings_are_independent(monkeypatch, tmp_path):
+    """A persisted family binding moves only its own family. Previously exercised
+    across zai/zai-alt; the alt lane is retired, so it now uses two live families
+    (zai, zai-oa) plus the surviving tyna key."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
     monkeypatch.setenv("ZAI_SUB_KEY", "main-secret")
     monkeypatch.setenv("ZAI_SUB_KEY_TYNA", "tyna-secret")
-    st = State(key_families={"zai": "tyna", "zai-alt": "zai"})
+    st = State(key_families={"zai": "tyna"})
     monkeypatch.setattr(proxy, "load_state", lambda: st)
 
-    main = proxy._hydrate_model_dict({
+    moved = proxy._hydrate_model_dict({
         "model_name": "zai/opus",
         "litellm_params": {
             "model": "anthropic/glm-5.3-flash",
             "api_key": "os.environ/ZAI_SUB_KEY",
         },
     })
-    alt = proxy._hydrate_model_dict({
-        "model_name": "zai-alt/opus",
+    untouched = proxy._hydrate_model_dict({
+        "model_name": "zai-oa/opus",
         "litellm_params": {
             "model": "anthropic/glm-5.3-flash",
-            "api_key": "os.environ/ZAI_SUB_KEY_TYNA",
+            "api_key": "os.environ/ZAI_SUB_KEY",
         },
     })
-    assert main["litellm_params"]["api_key_name"] == "tyna"
-    assert main["litellm_params"]["api_key"] == "tyna-secret"
-    assert alt["litellm_params"]["api_key_name"] == "zai"
-    assert alt["litellm_params"]["api_key"] == "main-secret"
+    assert moved["litellm_params"]["api_key_name"] == "tyna"
+    assert moved["litellm_params"]["api_key"] == "tyna-secret"
+    assert untouched["litellm_params"]["api_key_name"] == "zai"
+    assert untouched["litellm_params"]["api_key"] == "main-secret"
 
 
 def test_hydrate_applies_persisted_family_binding(monkeypatch, tmp_path):

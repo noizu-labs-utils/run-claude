@@ -222,9 +222,9 @@ ANTHROPIC_API_KEY: "sk-your-key-here"
 
 # Z.AI coding subscription (zai-pro profile, zai/* models)
 # ZAI_SUB_KEY: "..."
-# Second Z.AI subscription (Tyna). zai-alt / zai-pro-alt defaults here.
-# Rebind independently: run-claude keys switch zai tyna
-#                       run-claude keys switch zai-alt zai
+# Second Z.AI subscription (Tyna). The zai-alt lane was retired 2026-12-16
+# (account out of credit); the key is kept so the tyna credential can still be
+# bound to the zai/* family directly: run-claude keys switch zai tyna
 # ZAI_SUB_KEY_TYNA: "..."
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

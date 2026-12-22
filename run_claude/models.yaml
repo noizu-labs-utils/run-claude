@@ -8444,6 +8444,7 @@ model_list:
       cmd: ["npm", "run", "serve:interop"]
       env:
         JIMMY_MW_PORT: "8788"
+        JIMMY_MW_HOST: "127.0.0.1"
         CHATJIMMY_CDP_PORT: "9223"
         CHATJIMMY_USER_DATA_DIR: "./user-data-model"
         CHATJIMMY_EDGE_PID_FILE: "./user-data-model/.edge.pid"

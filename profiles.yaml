@@ -1386,7 +1386,9 @@ perplexity:
 # slots (2026-12-15): sonnet = strata qwen3.8-flash (noizu.server :8080 tunnel),
 # haiku = zeno socrates-1 (192.168.68.59 :11435 tunnel); fable/opus stay Claude.
 # Tunnels: trl-infra tools/model-tunnels/model-tunnels.sh. The extended list is
-# shared with anthropic through the &anthropic-extended anchor.
+# shared with anthropic through the &anthropic-extended anchor; extended_extra
+# (merged after extended) adds jimmy/llama3.1-8b locally only — run-claude
+# auto-starts the chatjimmy wrapper's model server for it (requires_service).
 local:
   name: "Local (strata sonnet, zeno haiku)"
   fable_model: "claude-fable-5-2"
@@ -1395,6 +1397,8 @@ local:
   haiku_model: "zeno/socrates-1"
   env_passthrough: false
   extended: *anthropic-extended
+  extended_extra:
+  - "jimmy/llama3.1-8b"
 
 # Local Ollama / vLLM / LM Studio (was `local` until 2026-12-15)
 local-ollama:

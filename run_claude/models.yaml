@@ -8445,6 +8445,10 @@ model_list:
       env:
         JIMMY_MW_PORT: "8788"
         JIMMY_MW_HOST: "127.0.0.1"
+        # wrapper interop: replace the shim-injected system prompt with the
+        # short house prompt (jimmy's ~6144-token chat cap); wrapper default
+        # is passthrough — other callers are unaffected.
+        JIMMY_MW_SYSTEM_MODE: "replace"
         CHATJIMMY_CDP_PORT: "9223"
         CHATJIMMY_USER_DATA_DIR: "./user-data-model"
         CHATJIMMY_EDGE_PID_FILE: "./user-data-model/.edge.pid"

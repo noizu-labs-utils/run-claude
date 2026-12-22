@@ -1,0 +1,1 @@
+{ "name": "model-router", "version": "0.1.0", "description": "Pick any allowed model for a subagent with an @model first line in its prompt" }

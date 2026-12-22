@@ -354,6 +354,10 @@ class TestProfileWiring:
         assert block and block["name"] == "jimmy"
         assert block["ready"]["tcp"] == "127.0.0.1:8788"
         assert "serve:interop" in block["cmd"]
+        # W17: wrapper's system-prompt replace mode is opted in via service env
+        env = block["env"]
+        assert env["JIMMY_MW_SYSTEM_MODE"] == "replace"
+        assert env["JIMMY_MW_PORT"] == "8788"
         # metadata (incl. requires_service) must not leak into the litellm payload
         d = jimmy.to_dict()
         assert "requires_service" not in str(d)

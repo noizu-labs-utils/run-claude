@@ -8419,6 +8419,66 @@ model_list:
       input: [text]
       output: [text]
     supports_tools: true
+
+# jimmy/llama3.1-8b: OpenAI-compatible interop server of the chatjimmy wrapper
+# (npm run serve:interop). The server drives chatjimmy.ai's site HTTP API
+# directly with plain fetch — no Edge/CDP in this path — so an isolated
+# second-browser pair (CHATJIMMY_CDP_PORT 9223 etc.) is kept only defensively.
+# requires_service makes run-claude auto-start the server on enter.
+- model_name: "jimmy/llama3.1-8b"
+  litellm_params:
+    model: openai/llama3.1-8B
+    api_base: http://127.0.0.1:8788/v1
+    api_key: os.environ/JIMMY_MW_TOKEN
+    drop_params: true
+    timeout: 900
+    additional_drop_params: ["context_management", "thinking"]
+  metadata:
+    provider: local
+    description: "chatjimmy wrapper interop server (llama3.1-8B via chatjimmy.ai, 127.0.0.1:8788)"
+    strengths: "Free, private, anonymous chats; zero API cost"
+    weaknesses: "~6144-token chat cap, one turn at a time, no tool calls, browser-backed"
+    requires_service:
+      name: jimmy
+      cwd: "${RUN_CLAUDE_JIMMY_DIR:-~/Work/Space/Noizu/Projects/chatjimmy-wrapper}"
+      cmd: ["npm", "run", "serve:interop"]
+      env:
+        JIMMY_MW_PORT: "8788"
+        CHATJIMMY_CDP_PORT: "9223"
+        CHATJIMMY_USER_DATA_DIR: "./user-data-model"
+        CHATJIMMY_EDGE_PID_FILE: "./user-data-model/.edge.pid"
+        JIMMY_MW_TOKEN: "${JIMMY_MW_TOKEN}"
+      secrets: [JIMMY_MW_TOKEN]
+      ready:
+        tcp: "127.0.0.1:8788"
+      timeout_s: 60
+    pricing:
+      text:
+        in: 0
+        out: 0
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: free
+    limits:
+      max_input_tokens: 5000
+      max_output_tokens:
+      max_thinking_tokens:
+    thinking:
+      supported:
+      levels:
+      default_level:
+    tokens_per_second:
+    notes: chat cap ~6144 tokens - one turn at a time; server runs via the chatjimmy wrapper (npm run serve:interop)
+    context_window: 6144
+    modalities:
+      input: [text]
+      output: [text]
+    supports_tools: false
 - model_name: "local-coder"
   litellm_params:
     model: ollama/qwen2.5-coder:32b

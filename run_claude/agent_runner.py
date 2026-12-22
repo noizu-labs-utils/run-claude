@@ -276,6 +276,16 @@ def cmd_run_agent(
         if profile.meta.effective_fable_model():
             print(f"    fable_model: {profile.meta.effective_fable_model()}", file=sys.stderr)
 
+    # Prerequisite services (metadata.requires_service): same contract as
+    # cmd_enter — ensure before to_dict/registration, then re-hydrate so a
+    # freshly persisted token lands in the /model/new payload.
+    try:
+        from .services import ensure_services
+        ensure_services(profile.model_list, debug=debug)
+        profile.model_list = [profiles.hydrate_model_def(m) for m in profile.model_list]
+    except Exception as e:
+        print(f"Warning: prerequisite-service pass failed: {e}", file=sys.stderr)
+
     # Get model definitions for config generation
     model_defs = [m.to_dict() for m in profile.model_list]
 

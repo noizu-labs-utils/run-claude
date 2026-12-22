@@ -1,4 +1,5 @@
 import { expect, test } from 'claude-code/testing'
+import { decide } from './models'
 
 const spawnWith = async ($: any, on: any, prompt: string) => {
   const seen: { model?: string; prompt: string }[] = []
@@ -42,4 +43,17 @@ test('an empty directive and an empty task are refused', async ($, on) => {
   const second = await $.agent.spawn({ prompt: '@model glm:haiku\n' } as any)
   expect(second.deny).toContain('no task')
   expect(seen).toEqual([])
+})
+
+test('a fork is refused with a directive and untouched without one', () => {
+  expect((decide({ prompt: '@model glm:opus\nDo it.', fork: true }) as any).deny).toContain('fork')
+  expect(decide({ prompt: 'Do it.', fork: true })).toBeUndefined()
+})
+
+test('a resumed agent is left alone, even with a directive', () => {
+  expect(decide({ prompt: '@model glm:opus\nMore.', resume: { agentId: 'a1' } })).toBeUndefined()
+})
+
+test('a zai id that is not GLM is refused', () => {
+  expect((decide({ prompt: '@model zai/other-1\nDo it.' }) as any).deny).toContain('not allowed')
 })

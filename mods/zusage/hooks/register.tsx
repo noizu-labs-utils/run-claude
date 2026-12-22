@@ -9,13 +9,8 @@ import type { QuotaState } from '../types'
 
 const PANE = 'zusage'
 
-// Where the util lives: symlink first (~/.local/bin once installed), then the
-// repo path directly, then PATH as last resort.
-const UTIL_CANDIDATES = [
-  '/Users/keithbrings/.local/bin/zai-quota',
-  '/Users/keithbrings/Work/Space/Noizu/Projects/github-tools/bin/zai-quota',
-  'zai-quota',
-]
+// `zai-quota` from ~/.local/bin or PATH; the shell expands $HOME.
+const UTIL = ['/bin/sh', '-c', 'PATH="$HOME/.local/bin:$PATH" exec zai-quota --json']
 
 // Change the tag when the stored fields change: it declines what an earlier
 // version stored, which outlives a reload.
@@ -24,31 +19,24 @@ const quota = atom({ plugin: 'zusage', key: 'quota' } as const, null as QuotaSta
 })
 
 async function fetchQuota($: EngineInterface): Promise<QuotaState> {
-  let lastError = 'zai-quota not found'
-  for (const path of UTIL_CANDIDATES) {
-    let ran
-    try {
-      ran = await $.process.run([path, '--json'], { timeoutMs: 20_000 })
-    } catch {
-      continue
-    }
-    if (ran.exitCode !== 0) {
-      lastError = (ran.stderr || `exit ${ran.exitCode}`).trim().split('\n')[0] ?? 'util failed'
-      continue
-    }
-    if (ran.isStdoutTruncated) {
-      lastError = 'util output truncated'
-      continue
-    }
-    try {
-      const report = JSON.parse(ran.stdout) as QuotaState['report']
-      if (!report || !Array.isArray(report.limits)) throw new Error('no limits')
-      return { report, error: null, fetchedAt: Date.now() }
-    } catch {
-      lastError = 'util printed non-JSON'
-    }
+  const failed = (error: string): QuotaState => ({ report: null, error, fetchedAt: Date.now() })
+  let ran
+  try {
+    ran = await $.process.run(UTIL, { timeoutMs: 20_000 })
+  } catch {
+    return failed('zai-quota did not run')
   }
-  return { report: null, error: lastError, fetchedAt: Date.now() }
+  if (ran.exitCode === 127) return failed('zai-quota not found')
+  if (ran.exitCode !== 0)
+    return failed((ran.stderr || `exit ${ran.exitCode}`).trim().split('\n')[0] ?? 'util failed')
+  if (ran.isStdoutTruncated) return failed('util output truncated')
+  try {
+    const report = JSON.parse(ran.stdout) as QuotaState['report']
+    if (!report || !Array.isArray(report.limits)) throw new Error('no limits')
+    return { report, error: null, fetchedAt: Date.now() }
+  } catch {
+    return failed('util printed non-JSON')
+  }
 }
 
 function barColor(pct: number): string {

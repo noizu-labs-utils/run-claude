@@ -29,3 +29,6 @@ dist/
 
 # Machine-local Claude settings
 .claude/settings.local.json
+
+# Written by Claude Code beside a live mod
+mods/*/.claude-plugin/types/

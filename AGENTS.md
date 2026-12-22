@@ -6,7 +6,7 @@ Claude Code loads [CLAUDE.md](./CLAUDE.md). Same policy; this file is the harnes
 
 ## MUST (every turn)
 
-1. **PRs target `develop`.** Never merge or push `main` (CI/CD-only release path).
+1. **PRs target `develop`.** Never push `main` directly; `main` changes only through a `stage` → `main` release PR.
 
 ## Project Overview
 
@@ -260,4 +260,4 @@ All work happens on git worktrees, created from **this repo's own `.git`** — n
 
 - Submodules sit on **`develop`** — keep your checkout on `develop`.
 - All PRs target **`develop`** (feature/bug/task branches fork from `develop`).
-- **`main` is CI/CD-only**: CI/CD automation performs all merges into `main` (release path). Never merge to or push `main` by hand.
+- **`main` is release-only**: never push to `main` directly. Releases reach `main` only as a `stage` → `main` PR (regular merge) after `develop` → `stage`; at sandbox/internal posture an agent may complete that PR (monorepo merge matrix), at pilot/live it waits for the user. CI then commits the chart-tag bump to `main`; back-merge `main` → `develop` by PR.

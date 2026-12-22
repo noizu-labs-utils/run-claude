@@ -77,6 +77,7 @@ BUILTIN_CLAUDE_MODEL_SLOTS: dict[str, str] = {
     "claude-fable-5-2": "fable",
     "claude-fable-5-1": "fable",
     "claude-fable-5": "fable",
+    "claude-opus-5-6": "opus",
     "claude-opus-5-5": "opus",
     "claude-opus-5-1": "opus",
     "claude-opus-5": "opus",

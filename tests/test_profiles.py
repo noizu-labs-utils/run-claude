@@ -1,5 +1,7 @@
 """Tests for run_claude.profiles inspection helpers."""
 
+import re
+
 import pytest
 
 from run_claude.profiles import (
@@ -148,10 +150,10 @@ def test_inspect_zai_pro_instances(monkeypatch, tmp_path):
     try:
         inspection = inspect_profile("zai-pro")
         assert inspection is not None
-        assert inspection.tiers["fable"].internal_name == "anthropic/glm-5.3"
+        assert inspection.tiers["fable"].internal_name == "anthropic/glm-5.4"
         # Effort ladder (2026-10): fable = glm-5.3 at max; opus = glm-5.3-flash at
         # max, sonnet at high (FlashX is not subscribed); haiku = flash at low.
-        assert inspection.tiers["fable"].model_name == "zai/glm-5.3 (sub, max)"
+        assert inspection.tiers["fable"].model_name == "zai/glm-5.4 (sub, max)"
         assert inspection.tiers["opus"].model_name == "zai/glm-5.3-flash (sub, max)"
         assert inspection.tiers["opus"].internal_name == "anthropic/glm-5.3-flash"
         assert inspection.tiers["opus"].key_env == "ZAI_SUB_KEY"
@@ -159,79 +161,13 @@ def test_inspect_zai_pro_instances(monkeypatch, tmp_path):
         assert inspection.tiers["haiku"].model_name == "zai/glm-5.3-flash (sub, low)"
         assert inspection.tiers["haiku"].internal_name == "anthropic/glm-5.3-flash"
 
-        tyna = next(item for item in inspection.extended if item.model_name == "zai-alt/glm-5.3-flash")
-        assert tyna.key_env == "ZAI_SUB_KEY_TYNA"
-        assert tyna.instance == "tyna"
-        assert tyna.internal_name == "anthropic/glm-5.3-flash"
+        # zai-alt lane retired 2026-12-16: zai-pro carries no alt-family SKUs.
+        assert not any(
+            item.model_name.startswith(("zai-alt/", "zai-oa-alt/"))
+            for item in inspection.extended
+        )
     finally:
         clear_caches()
-
-
-def test_inspect_zai_pro_alt_defaults_to_tyna(monkeypatch, tmp_path):
-    # Hermetic: see test_inspect_zai_pro_instances.
-    monkeypatch.setattr(
-        "run_claude.profiles.get_user_models_file",
-        lambda: tmp_path / "no-user-models.yaml",
-    )
-    monkeypatch.setattr(
-        "run_claude.profiles.get_user_profiles_file",
-        lambda: tmp_path / "no-user-profiles.yaml",
-    )
-    monkeypatch.setattr(
-        "run_claude.profiles.get_user_profiles_override_file",
-        lambda: tmp_path / "no-user-profile-override.yaml",
-    )
-    clear_caches()
-    try:
-        inspection = inspect_profile("zai-pro-alt")
-        assert inspection is not None
-        assert inspection.display_name == "Zai Subscription (Alt)"
-        assert inspection.tiers["opus"].model_name == "zai-alt/glm-5.3-flash (sub, max)"
-        # Effort ladder (2026-10): mirrors zai-pro — sonnet = flash at high.
-        assert inspection.tiers["sonnet"].model_name == "zai-alt/glm-5.3-flash (sub, high)"
-        assert inspection.tiers["haiku"].model_name == "zai-alt/glm-5.3-flash (sub, low)"
-        assert inspection.tiers["fable"].model_name == "zai-alt/glm-5.3 (sub, max)"
-        assert inspection.tiers["opus"].internal_name == "anthropic/glm-5.3-flash"
-        assert inspection.tiers["sonnet"].internal_name == "anthropic/glm-5.3-flash"
-        assert inspection.tiers["haiku"].internal_name == "anthropic/glm-5.3-flash"
-        assert inspection.tiers["fable"].internal_name == "anthropic/glm-5.3"
-        assert inspection.tiers["opus"].key_env == "ZAI_SUB_KEY_TYNA"
-        assert inspection.tiers["opus"].instance == "tyna"
-
-        extra_names = {item.model_name for item in inspection.extended}
-        assert "zai-alt/glm-5.3-flash[1m]" in extra_names
-        assert "zai-alt/glm-5.3[1m]" in extra_names
-        assert "zai-oa-alt/glm-5.3" in extra_names
-        assert "zai-alt/opus" not in extra_names
-        assert "zai/opus" not in extra_names
-    finally:
-        clear_caches()
-
-
-def test_zai_alt_profile_is_alias_of_zai_pro_alt():
-    alt = inspect_profile("zai-alt")
-    pro_alt = inspect_profile("zai-pro-alt")
-    assert alt is not None and pro_alt is not None
-    assert alt.tiers["opus"].model_name == pro_alt.tiers["opus"].model_name
-    assert alt.tiers["opus"].key_env == "ZAI_SUB_KEY_TYNA"
-
-
-def test_zai_alt_catalog_clone_mirrors_zai_skus():
-    from run_claude.profiles import load_model_definitions
-
-    models = load_model_definitions(force_reload=True, quiet=True)
-    assert "zai-alt/glm-5.3-flash" in models
-    src = models["zai/glm-5.3-flash"]
-    dst = models["zai-alt/glm-5.3-flash"]
-    assert dst.litellm_params["model"] == src.litellm_params["model"]
-    assert dst.litellm_params["api_base"] == src.litellm_params["api_base"]
-    assert src.litellm_params["api_key"] == "os.environ/ZAI_SUB_KEY"
-    assert dst.litellm_params["api_key"] == "os.environ/ZAI_SUB_KEY_TYNA"
-    assert "zai-alt/glm-5.3-flash[1m]" in models
-    assert "zai-oa-alt/glm-5.3" in models
-    assert models["zai-oa-alt/glm-5.3"].litellm_params["model"] == (
-        models["zai-oa/glm-5.3"].litellm_params["model"]
-    )
 
 
 def test_inspect_cerebras_explicit_fable_tier(monkeypatch, tmp_path):
@@ -317,41 +253,9 @@ def test_inspect_zai_pro_key_sets(monkeypatch, tmp_path):
     assert families["zai"].key_env == "ZAI_SUB_KEY"
     assert families["zai"].instance == "zai"
     assert families["zai"].override == ""
-    # zai-tyna tier aliases were removed (its SKUs live under zai-alt clones);
-    # zai-pro binds zai/* slots plus zai-alt/zai-oa SKUs via its extended list.
+    # zai-tyna tier aliases were removed; the zai-alt clone lane was retired
+    # 2026-12-16, so zai-pro binds zai/* slots plus plain zai-oa/alibaba SKUs.
     assert "zai-tyna" not in families
-    clear_caches()
-
-
-def test_inspect_zai_pro_alt_key_sets(monkeypatch, tmp_path):
-    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
-    # Hermetic: ignore any real ~/.config/run-claude overrides so key-set
-    # families reflect the repo profiles only (CI has no user config).
-    monkeypatch.setattr(
-        "run_claude.profiles.get_user_models_file",
-        lambda: tmp_path / "no-user-models.yaml",
-    )
-    monkeypatch.setattr(
-        "run_claude.profiles.get_user_profiles_file",
-        lambda: tmp_path / "no-user-profiles.yaml",
-    )
-    monkeypatch.setattr(
-        "run_claude.profiles.get_user_profiles_override_file",
-        lambda: tmp_path / "no-user-profile-override.yaml",
-    )
-    clear_caches()
-    inspection = inspect_profile("zai-pro-alt")
-    assert inspection is not None
-    families = {ks.family: ks for ks in inspection.key_sets}
-    assert "zai-alt" in families
-    assert families["zai-alt"].key_env == "ZAI_SUB_KEY_TYNA"
-    assert families["zai-alt"].instance == "tyna"
-    # Tiers stay keyed to the tyna key, but the extended list also carries bare
-    # zai/*, zai-oa/*, alibaba, groq and cerebras SKUs (2026-10 breadth), so the
-    # zai family (ZAI_SUB_KEY) is reported alongside it.
-    assert "zai" in families
-    assert families["zai"].key_env == "ZAI_SUB_KEY"
-    assert families["zai"].instance == "zai"
     clear_caches()
 
 
@@ -376,14 +280,16 @@ def test_list_profile_infos_with_keys_includes_overrides(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
     from run_claude.state import State, save_state
 
-    save_state(State(key_families={"zai-alt": "zai"}))
+    # zai-pro-alt was retired 2026-12-16 with the zai-alt lane; the override
+    # display is exercised on zai-pro (zai family re-bound to the tyna key).
+    save_state(State(key_families={"zai": "tyna"}))
     infos = {info.name: info for info in list_profile_infos(with_keys=True)}
-    assert "zai-pro-alt" in infos
-    brief = " ".join(ks.brief() for ks in infos["zai-pro-alt"].key_sets)
-    assert "zai-alt=" in brief
-    assert "->zai" in brief
+    assert "zai-pro" in infos
+    brief = " ".join(ks.brief() for ks in infos["zai-pro"].key_sets)
+    assert "zai=" in brief
+    assert "->tyna" in brief
     listing = format_profile_list(list(infos.values()))
-    assert "zai-pro-alt" in listing
+    assert "zai-pro" in listing
     assert "alibaba" in listing
     assert "QWEN_SUB_KEY" in listing
 
@@ -433,23 +339,60 @@ def test_zai_pro_x_profile_exists_without_flashx():
     _assert_no_flashx_refs("zai-pro-x")
 
 
-def test_zai_alt_x_profile_exists_without_flashx():
-    assert "zai-alt-x" in list_profiles()
-    inspection = inspect_profile("zai-alt-x")
-    assert inspection is not None
-    assert inspection.name == "zai-alt-x"
-    assert inspection.display_name == "Zai Subscription (Alt, legacy -x alias)"
-    assert inspection.tiers["opus"].model_name == "zai-alt/glm-5.3-flash"
-    assert inspection.tiers["sonnet"].model_name == "zai-alt/glm-5.3-flash"
-    assert inspection.tiers["opus"].internal_name == "anthropic/glm-5.3-flash"
-    assert inspection.tiers["haiku"].model_name == "zai-alt/glm-5.3-flash"
-    assert inspection.tiers["fable"].model_name == "zai-alt/glm-5.3"
+def test_zai_alt_x_profile_retired():
+    """zai-alt-x went with the zai-alt lane (2026-12-16). The surviving -x alias
+    keeps its no-flashx guarantee via test_zai_pro_x_profile_exists_without_flashx."""
+    assert "zai-alt-x" not in list_profiles()
+    assert inspect_profile("zai-alt-x") is None
 
-    extra_names = {item.model_name for item in inspection.extended}
-    assert "zai-alt/glm-5.3-flash[1m]" in extra_names
-    assert "zai-oa-alt/glm-5.3-flash" in extra_names
 
-    _assert_no_flashx_refs("zai-alt-x")
+def test_zai4_profiles_mirror_siblings_on_glm_5_4(monkeypatch, tmp_path):
+    # INFRAS-040: zai4-pro binds opus, sonnet and fable to glm-5.4; haiku stays on
+    # glm-5.3-flash (there is no 5.4 flash). The enabled list is shared with its
+    # sibling via a YAML anchor. zai4-alt went with the zai-alt lane (2026-12-16),
+    # so only the pro pair is mirrored now.
+    _pin_builtin_profile_resolution(monkeypatch, tmp_path)
+    clear_caches()
+    try:
+        assert "zai4-pro" in list_profiles()
+        assert "zai4-alt" not in list_profiles()
+        assert inspect_profile("zai4-alt") is None
+
+        pro = inspect_profile("zai4-pro")
+        assert pro is not None
+        assert pro.display_name == "Zai Subscription (GLM 5.4)"
+
+        assert pro.tiers["opus"].model_name == "zai/glm-5.4 (sub, max)"
+        assert pro.tiers["sonnet"].model_name == "zai/glm-5.4 (sub, high)"
+        assert pro.tiers["haiku"].model_name == "zai/glm-5.3-flash (sub, low)"
+        assert pro.tiers["fable"].model_name == "zai/glm-5.4 (sub, max)"
+
+        sibling_pro = inspect_profile("zai-pro")
+        assert sibling_pro is not None
+
+        # inspect_profile subtracts each profile's own tier ids from its
+        # extended view, so sibling equality is asserted on the raw YAML
+        # lists (load_profile) and on tiers ∪ extended.
+        from run_claude.profiles import load_profile
+
+        slots = ("opus", "sonnet", "haiku", "fable")
+        assert sorted(load_profile("zai4-pro").meta.extended) == sorted(
+            load_profile("zai-pro").meta.extended
+        )
+
+        pro_enabled = {item.model_name for item in pro.extended} | {pro.tiers[t].model_name for t in slots}
+        sibling_pro_enabled = (
+            {item.model_name for item in sibling_pro.extended}
+            | {sibling_pro.tiers[t].model_name for t in slots}
+        )
+        assert pro_enabled == sibling_pro_enabled
+        assert not [n for n in pro_enabled if n.startswith(("zai-alt/", "zai-oa-alt/"))]
+
+        # Every tier id of each profile is enabled in its profile's list.
+        for tier in slots:
+            assert pro.tiers[tier].model_name in pro_enabled
+    finally:
+        clear_caches()
 
 
 def _pin_builtin_profile_resolution(monkeypatch, tmp_path):
@@ -548,3 +491,138 @@ def test_profile_meta_from_data_env_passthrough_flat_and_nested():
     nested = _profile_meta_from_data("t", {"meta": {"env_passthrough": True}})
     assert flat.env_passthrough is True
     assert nested.env_passthrough is True
+
+
+def test_local_profile_offers_dory_optin_not_slot(monkeypatch, tmp_path):
+    from run_claude.profiles import load_model_definitions, load_profile
+
+    _pin_builtin_profile_resolution(monkeypatch, tmp_path)
+    clear_caches()
+    try:
+        # Renamed local -> local-ollama on 2026-12-15 (local is now the
+        # anthropic copy with self-hosted sonnet/haiku).
+        profile = load_profile("local-ollama")
+        assert profile is not None
+        # 2026-11-11 (#80 follow-up): dory stays opt-in on the extended list —
+        # haiku keeps localhost local-small (user decision; slot mapping reverted).
+        assert profile.meta.haiku_model == "local-small"
+        assert profile.meta.opus_model == "local-large"
+        assert profile.meta.sonnet_model == "local-medium"
+        assert "dory" in profile.meta.extended
+        models = load_model_definitions(force_reload=True, quiet=True)
+        entry = models["dory"]
+        assert entry.litellm_params["model"] == "openai/dory"
+        assert entry.litellm_params["api_base"] == "https://inference.noizu.com/v1"
+        # Credentials by reference only — dc `auto litellm_master_key` exports as
+        # LITELLM_API_KEY; CF Access service token via CF_LITELLM_CLIENT_ID/SECRET.
+        # Values must never be inlined into the catalog.
+        assert entry.litellm_params["api_key"] == "os.environ/LITELLM_API_KEY"
+        headers = entry.litellm_params["extra_headers"]
+        assert headers["CF-Access-Client-Id"] == "os.environ/CF_LITELLM_CLIENT_ID"
+        assert headers["CF-Access-Client-Secret"] == "os.environ/CF_LITELLM_CLIENT_SECRET"
+    finally:
+        clear_caches()
+
+
+def test_hydrate_expands_nested_extra_headers(monkeypatch):
+    from run_claude.profiles import ModelDef, hydrate_model_def
+
+    monkeypatch.setenv("CF_LITELLM_CLIENT_ID", "test-client-id.access")
+    monkeypatch.setenv("CF_LITELLM_CLIENT_SECRET", "test-client-secret")
+    monkeypatch.delenv("CF_LITELLM_UNSET", raising=False)
+    defn = ModelDef(
+        model_name="dory",
+        litellm_params={
+            "extra_headers": {
+                "CF-Access-Client-Id": "os.environ/CF_LITELLM_CLIENT_ID",
+                "CF-Access-Client-Secret": "os.environ/CF_LITELLM_CLIENT_SECRET",
+                "X-Static": "passthrough",
+            },
+            "api_key": "os.environ/CF_LITELLM_UNSET",
+            "drop_params": True,
+        },
+    )
+    out = hydrate_model_def(defn)
+    headers = out.litellm_params["extra_headers"]
+    assert headers["CF-Access-Client-Id"] == "test-client-id.access"
+    assert headers["CF-Access-Client-Secret"] == "test-client-secret"
+    assert headers["X-Static"] == "passthrough"
+    # Unset vars keep the placeholder (existing convention).
+    assert out.litellm_params["api_key"] == "os.environ/CF_LITELLM_UNSET"
+    assert out.litellm_params["drop_params"] is True
+
+
+def test_local_profile_is_anthropic_copy_with_selfhosted_sonnet_haiku(monkeypatch, tmp_path):
+    from run_claude.profiles import load_model_definitions, load_profile
+
+    _pin_builtin_profile_resolution(monkeypatch, tmp_path)
+    clear_caches()
+    try:
+        local = load_profile("local")
+        anthropic = load_profile("anthropic")
+        assert local is not None and anthropic is not None
+        # 2026-12-15: sonnet/haiku on the tunneled self-hosted models.
+        assert local.meta.sonnet_model == "strata/qwen3.8-flash"
+        assert local.meta.haiku_model == "zeno/socrates-1"
+        assert local.meta.opus_model == anthropic.meta.opus_model
+        assert local.meta.fable_model == anthropic.meta.fable_model
+        # Extended list shared with anthropic via the YAML anchor.
+        assert list(local.meta.extended) == list(anthropic.meta.extended)
+        models = load_model_definitions(force_reload=True, quiet=True)
+        for name, port in (("strata/qwen3.8-flash", 8080), ("zeno/socrates-1", 11435)):
+            params = models[name].litellm_params
+            assert params["api_base"] == f"http://localhost:{port}/v1"
+            # Key by reference only, never inlined.
+            assert params["api_key"] == "os.environ/STRATA_API_KEY"
+    finally:
+        clear_caches()
+
+
+# --- zai-alt lane retired 2026-12-16 (second z.ai subscription out of credit) ---
+
+RETIRED_ALT_PROFILES = ("zai-alt", "zai-alt-x", "zai-pro-alt", "zai4-alt")
+
+
+def test_retired_alt_profiles_are_absent():
+    """The alt profiles were removed; inspect_profile must not resolve them."""
+    for name in RETIRED_ALT_PROFILES:
+        assert inspect_profile(name) is None, f"{name} still defined"
+
+
+def test_no_alt_family_ids_in_catalog_or_profiles():
+    """No zai-alt/* or zai-oa-alt/* id survives in the catalog, and the clone
+    mechanism is still available but carries no entries."""
+    from run_claude.keys import FAMILY_CLONES
+    from run_claude.profiles import load_model_definitions
+
+    assert FAMILY_CLONES == (), "family clones re-enabled without a test update"
+    models = load_model_definitions(force_reload=True, quiet=True)
+    assert not [n for n in models if n.startswith(("zai-alt/", "zai-oa-alt/"))]
+    for name in ("zai-pro", "zai-fast", "zai-max", "zai4-pro"):
+        insp = inspect_profile(name)
+        if insp is None:
+            continue
+        assert not [b for b in insp.extended
+                    if b.model_name.startswith(("zai-alt/", "zai-oa-alt/"))]
+
+
+
+
+def test_tyna_named_key_still_binds_zai_family(monkeypatch, tmp_path):
+    """The tyna credential survives the lane: a persisted `keys switch zai tyna`
+    re-points the plain zai/* family — the supported path for a recharged account."""
+    from run_claude import proxy
+    from run_claude.state import State
+
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    monkeypatch.setenv("ZAI_SUB_KEY", "main-secret")
+    monkeypatch.setenv("ZAI_SUB_KEY_TYNA", "tyna-secret")
+    monkeypatch.setattr(proxy, "load_state", lambda: State(key_families={"zai": "tyna"}))
+    hydrated = proxy._hydrate_model_dict({
+        "model_name": "zai/opus",
+        "litellm_params": {
+            "model": "anthropic/glm-5.3-flash",
+            "api_key": "os.environ/ZAI_SUB_KEY",
+        },
+    })
+    assert hydrated["litellm_params"]["api_key_name"] == "tyna"

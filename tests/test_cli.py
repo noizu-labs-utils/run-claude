@@ -112,7 +112,7 @@ class TestEnvCommand:
 
         assert "ANTHROPIC_BASE_URL=" in output
         assert "ANTHROPIC_DEFAULT_FABLE_MODEL=claude-fable-5-2" in output
-        assert "ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-5" in output
+        assert "ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-6" in output
         assert "ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5-5" in output
         assert "ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5" in output
         assert "unset " not in output
@@ -251,39 +251,26 @@ class TestProfilesCommand:
         assert result == 0
         output = capsys.readouterr().out
         assert "opus:   zai/glm-5.3-flash (sub, max)" in output
-        assert "fable:  zai/glm-5.3" in output
+        assert "fable:  zai/glm-5.4" in output
         assert "anthropic/glm-5.3-flash" in output
-        assert "anthropic/glm-5.3" in output
+        assert "anthropic/glm-5.4" in output
         assert "ZAI_SUB_KEY" in output
-        assert "ZAI_SUB_KEY_TYNA" in output
-        assert "zai-alt/glm-5.3-flash" in output
+        # zai-alt lane retired 2026-12-16: zai-pro lists no alt-family model ids.
+        # Match model-id positions only — the worktree/checkout path in the
+        # "loaded from" header can itself contain the family name.
+        assert not any(
+            line.lstrip().startswith(("zai-alt/", "zai-oa-alt/"))
+            for line in output.splitlines()
+        )
 
-    def test_profiles_view_zai_pro_alt_bindings(self, capsys, monkeypatch, tmp_path):
-        """profiles view zai-pro-alt should default tiers to the zai-alt family."""
-        # Hermetic: a host user.profiles.yaml override would otherwise shadow
-        # this repo's profile (see test_profiles_view_zai_pro_bindings).
-        monkeypatch.setattr(
-            "run_claude.profiles.get_user_profiles_file",
-            lambda: tmp_path / "no-user-profiles.yaml",
-        )
-        monkeypatch.setattr(
-            "run_claude.profiles.get_user_profiles_override_file",
-            lambda: tmp_path / "no-user-profile-override.yaml",
-        )
-        clear_caches()
-        try:
-            with patch("sys.argv", ["run-claude", "profiles", "view", "zai-pro-alt"]):
+    def test_profiles_view_retired_alt_profile_not_found(self, capsys):
+        """profiles view on a retired alt profile exits 1 with Profile not found
+        (the zai-alt lane went away 2026-12-16)."""
+        for name in ("zai-alt", "zai-pro-alt", "zai4-alt", "zai-alt-x"):
+            with patch("sys.argv", ["run-claude", "profiles", "view", name]):
                 result = main()
-        finally:
-            clear_caches()
-        assert result == 0
-        output = capsys.readouterr().out
-        assert "opus:   zai-alt/glm-5.3-flash" in output
-        assert "fable:  zai-alt/glm-5.3" in output
-        assert "anthropic/glm-5.3-flash" in output
-        assert "anthropic/glm-5.3" in output
-        assert "ZAI_SUB_KEY_TYNA" in output
-        assert "zai-alt/glm-5.3-flash[1m]" in output
+            assert result == 1, f"{name} still resolvable"
+        assert "Profile not found: zai-alt" in capsys.readouterr().err
 
     def test_profiles_view_json(self, capsys):
         """profiles view --json should expose instance/internal/key_env per tier."""
@@ -396,6 +383,7 @@ class TestModelOverrides:
         assert o["claude-fable-5-1"] == "wafer/fable"
         assert o["claude-fable-5-2"] == "wafer/fable"
         assert o["claude-opus-5-5"] == "wafer/opus"
+        assert o["claude-opus-5-6"] == "wafer/opus"
         assert o["claude-sonnet-5-5[1m]"] == "wafer/sonnet"
         assert o["claude-haiku-4-5"] == "wafer/haiku"
 

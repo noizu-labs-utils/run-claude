@@ -220,10 +220,10 @@ End **every** response with a self-review block:
 ## Skill Commands
 
 The following custom skills remain available via `/command`:
-- `/annotate` — Footnote annotations (copies to `{file}.annotated.{ext}.md`, never modifies originals)
-- `/task-wizard` — Task CLI management guide
-- `/update-arch-doc` — `docs/PROJ-ARCH.md` maintenance (< 300 lines, extract to `arch/`)
-- `/update-layout-doc` — `docs/PROJ-LAYOUT.md` maintenance (< 150 lines, extract to `layout/`)
+- `/npl-annotate` — Footnote annotations (copies to `{file}.annotated.{ext}.md`, never modifies originals)
+- `/npl-task-wizard` — Task CLI management guide
+- `/npl-update-arch-doc` — `docs/PROJ-ARCH.md` maintenance (< 300 lines, extract to `arch/`)
+- `/npl-update-layout-doc` — `docs/PROJ-LAYOUT.md` maintenance (< 150 lines, extract to `layout/`)
 
 ## Monorepo context (run-claude — trl-infra)
 

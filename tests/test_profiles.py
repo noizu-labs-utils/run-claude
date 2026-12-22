@@ -626,3 +626,18 @@ def test_tyna_named_key_still_binds_zai_family(monkeypatch, tmp_path):
         },
     })
     assert hydrated["litellm_params"]["api_key_name"] == "tyna"
+
+
+@pytest.mark.parametrize("secret", ["sk-short-secret", "sk-a-much-longer-secret-value-0123456789"])
+def test_hydrate_never_prints_secret_values(monkeypatch, capsys, secret):
+    from run_claude.profiles import ModelDef, hydrate_model_def
+
+    monkeypatch.setenv("RC_TEST_SECRET_KEY", secret)
+    defn = ModelDef(model_name="leakcheck", litellm_params={"api_key": "os.environ/RC_TEST_SECRET_KEY"})
+    out = hydrate_model_def(defn)
+    assert out.litellm_params["api_key"] == secret
+    err = capsys.readouterr().err
+    assert "RC_TEST_SECRET_KEY" in err
+    assert f"<set, {len(secret)} chars>" in err
+    # No part of the value may appear, not even a prefix.
+    assert secret[:6] not in err

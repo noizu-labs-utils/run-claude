@@ -4,7 +4,7 @@ A Claude Code plugin that adds the `/zusage` slash command: it opens a pane show
 
 ## Requirements
 
-- The `zai-quota` utility on your `PATH`, or at `/Users/keithbrings/Work/Space/Noizu/Projects/github-tools/bin/zai-quota`.
+- The `zai-quota` utility in `~/.local/bin` or on your `PATH`.
 - A z.ai subscription key exposed as one of the environment variables `ZAI_SUB_KEY`, `ZAI_API_KEY`, or `ZAI_DEFAULT_API_KEY`.
 
 ## Loading the plugin

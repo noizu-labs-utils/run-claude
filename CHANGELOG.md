@@ -1,6 +1,7 @@
 # Changelog — utilities/agent/run-claude
 
 ## 2026-12-22
+- **fix(profiles): stop printing secret prefixes on hydration** — `[HYDRATE]` stderr lines echoed the first 20 chars of every `os.environ/*` value (the WHOLE value when ≤ 20 chars), i.e. API-key prefixes on every `enter`/`with`; now prints `<set, N chars>` only. Regression test asserts no prefix reaches stderr. (#PR)
 - feat(mods): `mods/zusage` — `/zusage` shows z.ai quota (5-hour window, weekly window, MCP/web-search credits, reset times) in a pane, using the `zai-quota` util.
 - docs(claude): list the `npl-` names of the annotate, task-wizard and update-doc commands.
 - **jimmy system-prompt replace mode** — `jimmy/llama3.1-8b`'s `requires_service.env` gains `JIMMY_MW_SYSTEM_MODE: "replace"`: the chatjimmy wrapper interop server (chatjimmy-wrapper W17) drops the shim-injected system prompt + tool definitions and injects its short house prompt, sized for jimmy's ~6144-token chat cap. Wrapper default stays passthrough (other callers unaffected); test pins the env value.

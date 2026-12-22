@@ -214,13 +214,13 @@ model_list:
       input: [text, image]
       output: [text]
     supports_tools: true
-- model_name: "claude-opus-5-5"
+- model_name: "claude-opus-5-6"
   litellm_params:
-    model: anthropic/claude-opus-5-5
+    model: anthropic/claude-opus-5-6
     api_key: os.environ/ANTHROPIC_API_KEY
   metadata:
     provider: anthropic
-    description: "Anthropic Opus 5.5 via API key"
+    description: "Anthropic Opus 5.6 via API key"
     strengths: "Deep reasoning, complex code, cheaper than Opus 5"
     weaknesses: "Slower, expensive"
 
@@ -465,14 +465,14 @@ model_list:
       input: [text, image]
       output: [text]
     supports_tools: true
-- model_name: "claude-opus-5-5-oa"
+- model_name: "claude-opus-5-6-oa"
   litellm_params:
-    model: openai/claude-opus-5-5
+    model: openai/claude-opus-5-6
     api_key: os.environ/ANTHROPIC_API_KEY
     api_base: https://api.anthropic.com/v1
   metadata:
     provider: anthropic
-    description: "Anthropic Opus 5.5 via OpenAI-compat endpoint"
+    description: "Anthropic Opus 5.6 via OpenAI-compat endpoint"
     strengths: "Deep reasoning, complex code, nuanced writing"
     weaknesses: "Slower, expensive, API key billing"
 
@@ -1331,13 +1331,13 @@ model_list:
       input: [text, image]
       output: [text]
     supports_tools: true
-- model_name: "claude-opus-5-5"
+- model_name: "claude-opus-5-6"
   litellm_params:
-    model: anthropic/claude-opus-5-5
+    model: anthropic/claude-opus-5-6
     api_key: "unused-routed-by-front-proxy"
   metadata:
     provider: anthropic
-    description: "Claude Opus 5.5 via plan (OAuth passthrough)"
+    description: "Claude Opus 5.6 via plan (OAuth passthrough)"
     strengths: "Latest Opus, strongest reasoning, cheaper than Opus 5"
     weaknesses: "Slower output speed"
 
@@ -1372,13 +1372,13 @@ model_list:
       input: [text, image]
       output: [text]
     supports_tools: true
-- model_name: "claude-opus-5-5[1m]"
+- model_name: "claude-opus-5-6[1m]"
   litellm_params:
-    model: anthropic/claude-opus-5-5
+    model: anthropic/claude-opus-5-6
     api_key: "unused-routed-by-front-proxy"
   metadata:
     provider: anthropic
-    description: "Claude Opus 5.5 1M context via plan"
+    description: "Claude Opus 5.6 1M context via plan"
     strengths: "Huge context + strongest reasoning"
     weaknesses: "Slow, high token usage"
 
@@ -3100,7 +3100,7 @@ model_list:
       anthropic-product: claude_code
   metadata:
     provider: zai
-    behavesAs: claude-opus-5-5
+    behavesAs: claude-opus-5-6
     description: "Z.AI GLM-5.3-FlashX (named SKU, Anthropic protocol)"
     strengths: "Faster variant of GLM-5.3-Flash; frontier intelligence at flash cost"
     weaknesses: "Less depth than GLM-5.3"
@@ -3198,7 +3198,7 @@ model_list:
       anthropic-product: claude_code
   metadata:
     provider: zai
-    behavesAs: claude-opus-5-5
+    behavesAs: claude-opus-5-6
     description: "Z.AI GLM-5.3-FlashX 1M alias (named SKU)"
     strengths: "Claude Code [1m] suffix; native 1M context; faster variant"
     weaknesses: "Less depth than GLM-5.3"
@@ -3823,7 +3823,7 @@ model_list:
       anthropic-product: claude_code
   metadata:
     provider: zai
-    behavesAs: claude-opus-5-5
+    behavesAs: claude-opus-5-6
     description: "Z.AI GLM-5.3-FlashX (subscription, high thinking)"
     strengths: "Faster variant of GLM-5.3-Flash; frontier intelligence at flash cost"
     weaknesses: "Cannot disable thinking (always-think model)"
@@ -4350,7 +4350,7 @@ model_list:
     reasoning_effort: "high"
   metadata:
     provider: zai
-    behavesAs: claude-opus-5-5
+    behavesAs: claude-opus-5-6
     description: "Z.AI GLM-5.3-FlashX via coding plan OpenAI-compatible endpoint"
     strengths: "Faster variant of GLM-5.3-Flash; native multimodal; 3x quota vs GLM-5.3"
     weaknesses: "Less depth than GLM-5.3"
@@ -4397,7 +4397,7 @@ model_list:
     reasoning_effort: "high"
   metadata:
     provider: zai
-    behavesAs: claude-opus-5-5
+    behavesAs: claude-opus-5-6
     description: "Z.AI GLM-5.3-FlashX via pay-as-you-go API key (ZAI_API_KEY), standard paas endpoint — no subscription, no alt"
     strengths: "Faster variant of GLM-5.3-Flash; native multimodal; 3x quota vs GLM-5.3"
     weaknesses: "Less depth than GLM-5.3"
@@ -4491,7 +4491,7 @@ model_list:
     reasoning_effort: "high"
   metadata:
     provider: zai
-    behavesAs: claude-opus-5-5
+    behavesAs: claude-opus-5-6
     description: "Z.AI GLM-5.3-FlashX 1M alias (OpenAI-compat)"
     strengths: "Claude Code [1m] suffix; native 1M context; faster variant"
     weaknesses: "Less depth than GLM-5.3"

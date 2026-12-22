@@ -20,7 +20,7 @@
 anthropic:
   name: "Anthropic"
   fable_model: "claude-fable-5-2"
-  opus_model: "claude-opus-5-5"
+  opus_model: "claude-opus-5-6"
   sonnet_model: "claude-sonnet-5-5"
   haiku_model: "claude-haiku-5-5"
   env_passthrough: false  # pin slots: Claude Code's built-in table lagged (showed Fable 5.1)
@@ -52,7 +52,7 @@ anthropic:
   - "alibaba/deepseek-v4.1-flash (sub, low)"
   - "alibaba/deepseek-v4.1-flash (sub, low)[1m]"
   - "claude-fable-5-2[1m]"
-  - "claude-opus-5-5"
+  - "claude-opus-5-6"
   - "claude-sonnet-5-5"
   - "claude-haiku-5-5"
   # zai / zai-alt / zai-oa / zai-oa-alt families
@@ -787,7 +787,7 @@ claude-plan:
   name: "Claude Plan (OAuth Pass-through)"
 
   fable_model: "claude-fable-5-2"
-  opus_model: "claude-opus-5-5"
+  opus_model: "claude-opus-5-6"
   sonnet_model: "claude-sonnet-5-5"
   haiku_model: "claude-haiku-5-5"
   extended:
@@ -797,8 +797,8 @@ claude-plan:
   - "claude-opus-4-8[1m]"
   - "claude-sonnet-5[1m]"
   - "claude-haiku-4-5-20251001[1m]"
-  - "claude-opus-5-5"
-  - "claude-opus-5-5[1m]"
+  - "claude-opus-5-6"
+  - "claude-opus-5-6[1m]"
   - "claude-sonnet-5-5"
   - "claude-sonnet-5-5[1m]"
   - "claude-haiku-5-5"
@@ -888,7 +888,7 @@ claude-plan:
 all-sub:
   name: "All Subscriptions (Claude + Z.AI + Cerebras)"
 
-  opus_model: "claude-opus-5-5"
+  opus_model: "claude-opus-5-6"
   sonnet_model: "zai/glm-5.3-flash"
   haiku_model: "cerebras-pro/glm-4.7"
   extended:
@@ -905,8 +905,8 @@ all-sub:
   - "claude-sonnet-5[1m]"
   - "claude-haiku-4-5-20251001"
   - "claude-haiku-4-5-20251001[1m]"
-  - "claude-opus-5-5"
-  - "claude-opus-5-5[1m]"
+  - "claude-opus-5-6"
+  - "claude-opus-5-6[1m]"
   - "claude-sonnet-5-5"
   - "claude-sonnet-5-5[1m]"
   - "claude-haiku-5-5"
@@ -992,7 +992,7 @@ all-sub:
 claude-enhanced:
   name: "Claude Enhanced (All Providers)"
 
-  opus_model: "claude-opus-5-5"
+  opus_model: "claude-opus-5-6"
   sonnet_model: "claude-sonnet-5-5"
   haiku_model: "claude-haiku-5-5"
   extended:
@@ -1002,8 +1002,8 @@ claude-enhanced:
   - "claude-opus-4-7[1m]"
   - "claude-sonnet-5[1m]"
   - "claude-haiku-4-5-20251001[1m]"
-  - "claude-opus-5-5"
-  - "claude-opus-5-5[1m]"
+  - "claude-opus-5-6"
+  - "claude-opus-5-6[1m]"
   - "claude-sonnet-5-5"
   - "claude-sonnet-5-5[1m]"
   - "claude-haiku-5-5"
@@ -1104,7 +1104,7 @@ claude-enhanced:
 kitchen-sink:
   name: "Kitchen Sink (Every Provider)"
 
-  opus_model: "claude-opus-5-5"
+  opus_model: "claude-opus-5-6"
   sonnet_model: "claude-sonnet-5-5"
   haiku_model: "claude-haiku-5-5"
   extended:
@@ -1118,8 +1118,8 @@ kitchen-sink:
   - "claude-opus-4-6[1m]"
   - "claude-sonnet-5[1m]"
   - "claude-haiku-4-5-20251001[1m]"
-  - "claude-opus-5-5"
-  - "claude-opus-5-5[1m]"
+  - "claude-opus-5-6"
+  - "claude-opus-5-6[1m]"
   - "claude-sonnet-5-5"
   - "claude-sonnet-5-5[1m]"
   - "claude-haiku-5-5"
@@ -1390,7 +1390,7 @@ perplexity:
 local:
   name: "Local (strata sonnet, zeno haiku)"
   fable_model: "claude-fable-5-2"
-  opus_model: "claude-opus-5-5"
+  opus_model: "claude-opus-5-6"
   sonnet_model: "strata/qwen3.8-flash"
   haiku_model: "zeno/socrates-1"
   env_passthrough: false

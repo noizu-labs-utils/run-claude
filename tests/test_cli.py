@@ -112,7 +112,7 @@ class TestEnvCommand:
 
         assert "ANTHROPIC_BASE_URL=" in output
         assert "ANTHROPIC_DEFAULT_FABLE_MODEL=claude-fable-5-2" in output
-        assert "ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-5" in output
+        assert "ANTHROPIC_DEFAULT_OPUS_MODEL=claude-opus-5-6" in output
         assert "ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5-5" in output
         assert "ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5" in output
         assert "unset " not in output
@@ -383,6 +383,7 @@ class TestModelOverrides:
         assert o["claude-fable-5-1"] == "wafer/fable"
         assert o["claude-fable-5-2"] == "wafer/fable"
         assert o["claude-opus-5-5"] == "wafer/opus"
+        assert o["claude-opus-5-6"] == "wafer/opus"
         assert o["claude-sonnet-5-5[1m]"] == "wafer/sonnet"
         assert o["claude-haiku-4-5"] == "wafer/haiku"
 

@@ -214,13 +214,13 @@ model_list:
       input: [text, image]
       output: [text]
     supports_tools: true
-- model_name: "claude-opus-5-5"
+- model_name: "claude-opus-5-6"
   litellm_params:
-    model: anthropic/claude-opus-5-5
+    model: anthropic/claude-opus-5-6
     api_key: os.environ/ANTHROPIC_API_KEY
   metadata:
     provider: anthropic
-    description: "Anthropic Opus 5.5 via API key"
+    description: "Anthropic Opus 5.6 via API key"
     strengths: "Deep reasoning, complex code, cheaper than Opus 5"
     weaknesses: "Slower, expensive"
 
@@ -465,14 +465,14 @@ model_list:
       input: [text, image]
       output: [text]
     supports_tools: true
-- model_name: "claude-opus-5-5-oa"
+- model_name: "claude-opus-5-6-oa"
   litellm_params:
-    model: openai/claude-opus-5-5
+    model: openai/claude-opus-5-6
     api_key: os.environ/ANTHROPIC_API_KEY
     api_base: https://api.anthropic.com/v1
   metadata:
     provider: anthropic
-    description: "Anthropic Opus 5.5 via OpenAI-compat endpoint"
+    description: "Anthropic Opus 5.6 via OpenAI-compat endpoint"
     strengths: "Deep reasoning, complex code, nuanced writing"
     weaknesses: "Slower, expensive, API key billing"
 
@@ -1331,13 +1331,13 @@ model_list:
       input: [text, image]
       output: [text]
     supports_tools: true
-- model_name: "claude-opus-5-5"
+- model_name: "claude-opus-5-6"
   litellm_params:
-    model: anthropic/claude-opus-5-5
+    model: anthropic/claude-opus-5-6
     api_key: "unused-routed-by-front-proxy"
   metadata:
     provider: anthropic
-    description: "Claude Opus 5.5 via plan (OAuth passthrough)"
+    description: "Claude Opus 5.6 via plan (OAuth passthrough)"
     strengths: "Latest Opus, strongest reasoning, cheaper than Opus 5"
     weaknesses: "Slower output speed"
 
@@ -1372,13 +1372,13 @@ model_list:
       input: [text, image]
       output: [text]
     supports_tools: true
-- model_name: "claude-opus-5-5[1m]"
+- model_name: "claude-opus-5-6[1m]"
   litellm_params:
-    model: anthropic/claude-opus-5-5
+    model: anthropic/claude-opus-5-6
     api_key: "unused-routed-by-front-proxy"
   metadata:
     provider: anthropic
-    description: "Claude Opus 5.5 1M context via plan"
+    description: "Claude Opus 5.6 1M context via plan"
     strengths: "Huge context + strongest reasoning"
     weaknesses: "Slow, high token usage"
 
@@ -2991,6 +2991,54 @@ model_list:
       input: [text, image, video]
       output: [text]
     supports_tools: true
+- model_name: "zai/glm-5.4"
+  litellm_params:
+    model: anthropic/glm-5.4
+    api_key: os.environ/ZAI_SUB_KEY
+    api_base: https://api.z.ai/api/anthropic
+    drop_params: false
+    additional_drop_params: ["context_management", "thinking"]
+    reasoning_effort: "max"
+    extra_headers:
+      anthropic-product: claude_code
+  metadata:
+    provider: zai
+    behavesAs: claude-fable-5-2
+    description: "Z.AI GLM-5.4 (named SKU, Anthropic protocol)"
+    strengths: "Flagship coding/agent; Claude Fable 5-level"
+    weaknesses: "Slower, more expensive; text-only"
+
+    pricing:
+      text:
+        in: 1.4
+        out: 4.4
+        cached_in: 0.26
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: subscription
+    limits:
+      max_input_tokens: 200000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: "max"
+    tokens_per_second: 80
+    notes: 'GLM-5.4 family rejects reasoning_effort=medium (valid: low|high|max);
+      subscription plan; list price shown for reference'
+    context_window: 200000
+    modalities:
+      input: [text, image, video]
+      output: [text]
+    supports_tools: true
 - model_name: "zai/glm-5.3-flash"
   litellm_params:
     model: anthropic/glm-5.3-flash
@@ -3052,7 +3100,7 @@ model_list:
       anthropic-product: claude_code
   metadata:
     provider: zai
-    behavesAs: claude-opus-5-5
+    behavesAs: claude-opus-5-6
     description: "Z.AI GLM-5.3-FlashX (named SKU, Anthropic protocol)"
     strengths: "Faster variant of GLM-5.3-Flash; frontier intelligence at flash cost"
     weaknesses: "Less depth than GLM-5.3"
@@ -3150,7 +3198,7 @@ model_list:
       anthropic-product: claude_code
   metadata:
     provider: zai
-    behavesAs: claude-opus-5-5
+    behavesAs: claude-opus-5-6
     description: "Z.AI GLM-5.3-FlashX 1M alias (named SKU)"
     strengths: "Claude Code [1m] suffix; native 1M context; faster variant"
     weaknesses: "Less depth than GLM-5.3"
@@ -3378,6 +3426,54 @@ model_list:
       input: [text, image, video]
       output: [text]
     supports_tools: true
+- model_name: "zai/glm-5.4 (sub)"
+  litellm_params:
+    model: anthropic/glm-5.4
+    api_key: os.environ/ZAI_SUB_KEY
+    api_base: https://api.z.ai/api/anthropic
+    drop_params: true
+    additional_drop_params: ["context_management", "thinking", "reasoning_effort"]
+    reasoning_effort: "high"
+    extra_headers:
+      anthropic-product: claude_code
+  metadata:
+    provider: zai
+    behavesAs: claude-fable-5-2
+    description: "Z.AI GLM-5.4 (subscription, high thinking)"
+    strengths: "Flagship coding/agent at high effort"
+    weaknesses: "Cannot disable thinking (always-think model)"
+
+    pricing:
+      text:
+        in: 1.4
+        out: 4.4
+        cached_in: 0.26
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: subscription
+    limits:
+      max_input_tokens: 200000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: "high"
+    tokens_per_second: 80
+    notes: 'GLM-5.4 family rejects reasoning_effort=medium (valid: low|high|max);
+      subscription plan; list price shown for reference'
+    context_window: 200000
+    modalities:
+      input: [text, image, video]
+      output: [text]
+    supports_tools: true
 - model_name: "zai/glm-5.3 (sub, max)"
   litellm_params:
     model: anthropic/glm-5.3
@@ -3420,6 +3516,54 @@ model_list:
       default_level: "max"
     tokens_per_second: 80
     notes: 'GLM-5.3 family rejects reasoning_effort=medium (valid: low|high|max);
+      subscription plan; list price shown for reference'
+    context_window: 200000
+    modalities:
+      input: [text, image, video]
+      output: [text]
+    supports_tools: true
+- model_name: "zai/glm-5.4 (sub, max)"
+  litellm_params:
+    model: anthropic/glm-5.4
+    api_key: os.environ/ZAI_SUB_KEY
+    api_base: https://api.z.ai/api/anthropic
+    drop_params: true
+    additional_drop_params: ["context_management", "thinking", "reasoning_effort"]
+    reasoning_effort: "max"
+    extra_headers:
+      anthropic-product: claude_code
+  metadata:
+    provider: zai
+    behavesAs: claude-fable-5-2
+    description: "Z.AI GLM-5.4 (subscription, max thinking)"
+    strengths: "Deepest reasoning depth"
+    weaknesses: "Slowest, most expensive"
+
+    pricing:
+      text:
+        in: 1.4
+        out: 4.4
+        cached_in: 0.26
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: subscription
+    limits:
+      max_input_tokens: 200000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: "max"
+    tokens_per_second: 80
+    notes: 'GLM-5.4 family rejects reasoning_effort=medium (valid: low|high|max);
       subscription plan; list price shown for reference'
     context_window: 200000
     modalities:
@@ -3474,6 +3618,54 @@ model_list:
       input: [text, image, video]
       output: [text]
     supports_tools: true
+- model_name: "zai/glm-5.4 (sub, high)"
+  litellm_params:
+    model: anthropic/glm-5.4
+    api_key: os.environ/ZAI_SUB_KEY
+    api_base: https://api.z.ai/api/anthropic
+    drop_params: true
+    additional_drop_params: ["context_management", "thinking", "reasoning_effort"]
+    reasoning_effort: "high"
+    extra_headers:
+      anthropic-product: claude_code
+  metadata:
+    provider: zai
+    behavesAs: claude-fable-5-2
+    description: "Z.AI GLM-5.4 (subscription, high thinking)"
+    strengths: "Deepest reasoning depth"
+    weaknesses: "Slowest, most expensive"
+
+    pricing:
+      text:
+        in: 1.4
+        out: 4.4
+        cached_in: 0.26
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: subscription
+    limits:
+      max_input_tokens: 200000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: "high"
+    tokens_per_second: 80
+    notes: 'GLM-5.4 family rejects reasoning_effort=medium (valid: low|high|max);
+      subscription plan; list price shown for reference'
+    context_window: 200000
+    modalities:
+      input: [text, image, video]
+      output: [text]
+    supports_tools: true
 - model_name: "zai/glm-5.3 (sub, low)"
   litellm_params:
     model: anthropic/glm-5.3
@@ -3516,6 +3708,54 @@ model_list:
       default_level: "low"
     tokens_per_second: 80
     notes: 'GLM-5.3 family rejects reasoning_effort=medium (valid: low|high|max);
+      subscription plan; list price shown for reference'
+    context_window: 200000
+    modalities:
+      input: [text, image, video]
+      output: [text]
+    supports_tools: true
+- model_name: "zai/glm-5.4 (sub, low)"
+  litellm_params:
+    model: anthropic/glm-5.4
+    api_key: os.environ/ZAI_SUB_KEY
+    api_base: https://api.z.ai/api/anthropic
+    drop_params: true
+    additional_drop_params: ["context_management", "thinking", "reasoning_effort"]
+    reasoning_effort: "low"
+    extra_headers:
+      anthropic-product: claude_code
+  metadata:
+    provider: zai
+    behavesAs: claude-fable-5-2
+    description: "Z.AI GLM-5.4 (subscription, low thinking)"
+    strengths: "Flagship quality with shallow thinking (cannot disable)"
+    weaknesses: "Still always-thinks; not a true low-latency tier"
+
+    pricing:
+      text:
+        in: 1.4
+        out: 4.4
+        cached_in: 0.26
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: subscription
+    limits:
+      max_input_tokens: 200000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: "low"
+    tokens_per_second: 80
+    notes: 'GLM-5.4 family rejects reasoning_effort=medium (valid: low|high|max);
       subscription plan; list price shown for reference'
     context_window: 200000
     modalities:
@@ -3583,7 +3823,7 @@ model_list:
       anthropic-product: claude_code
   metadata:
     provider: zai
-    behavesAs: claude-opus-5-5
+    behavesAs: claude-opus-5-6
     description: "Z.AI GLM-5.3-FlashX (subscription, high thinking)"
     strengths: "Faster variant of GLM-5.3-Flash; frontier intelligence at flash cost"
     weaknesses: "Cannot disable thinking (always-think model)"
@@ -3831,8 +4071,6 @@ model_list:
     strengths: "Code-specialized glm-5; thinking.type honored natively"
     weaknesses: "No reasoning_effort support (pre-5.2)"
 
-# Zai - Tyna account (second subscription via ZAI_SUB_KEY_TYNA)
-
     pricing:
       text:
         in: 0.8
@@ -4008,6 +4246,52 @@ model_list:
       input: [text, image, video]
       output: [text]
     supports_tools: true
+- model_name: "zai-oa/glm-5.4"
+  litellm_params:
+    model: openai/glm-5.4
+    api_key: os.environ/ZAI_SUB_KEY
+    api_base: https://api.z.ai/api/coding/paas/v4
+    drop_params: true
+    additional_drop_params: ["context_management", "output_config"]
+    reasoning_effort: "max"
+  metadata:
+    provider: zai
+    behavesAs: claude-fable-5-2
+    description: "Z.AI GLM-5.4 via coding plan OpenAI-compatible endpoint"
+    strengths: "Flagship 1M-context coding model"
+    weaknesses: "High quota consumption during peak hours"
+
+    pricing:
+      text:
+        in: 1.4
+        out: 4.4
+        cached_in: 0.26
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: subscription
+    limits:
+      max_input_tokens: 200000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: "max"
+    tokens_per_second: 80
+    notes: 'GLM-5.4 family rejects reasoning_effort=medium (valid: low|high|max);
+      subscription plan; list price shown for reference'
+    context_window: 200000
+    modalities:
+      input: [text, image, video]
+      output: [text]
+    supports_tools: true
 - model_name: "zai-oa/glm-5.3-flash"
   litellm_params:
     model: openai/glm-5.3-flash
@@ -4066,7 +4350,7 @@ model_list:
     reasoning_effort: "high"
   metadata:
     provider: zai
-    behavesAs: claude-opus-5-5
+    behavesAs: claude-opus-5-6
     description: "Z.AI GLM-5.3-FlashX via coding plan OpenAI-compatible endpoint"
     strengths: "Faster variant of GLM-5.3-Flash; native multimodal; 3x quota vs GLM-5.3"
     weaknesses: "Less depth than GLM-5.3"
@@ -4083,6 +4367,53 @@ model_list:
         in:
         out:
       source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: "high"
+    tokens_per_second: 200
+    notes: 'GLM-5.3 family rejects reasoning_effort=medium (valid: low|high|max);
+      subscription plan; list price shown for reference; flash context reported ~1M
+      (aihubmix/z.ai docs); 200K guaranteed floor'
+    context_window: 1000000
+    modalities:
+      input: [text, image, video]
+      output: [text]
+    supports_tools: true
+- model_name: "zai-api/glm-5.3-flashx"
+  litellm_params:
+    model: openai/glm-5.3-flashx
+    api_key: os.environ/ZAI_API_KEY
+    api_base: https://api.z.ai/api/paas/v4
+    drop_params: true
+    additional_drop_params: ["context_management", "output_config"]
+    reasoning_effort: "high"
+  metadata:
+    provider: zai
+    behavesAs: claude-opus-5-6
+    description: "Z.AI GLM-5.3-FlashX via pay-as-you-go API key (ZAI_API_KEY), standard paas endpoint — no subscription, no alt"
+    strengths: "Faster variant of GLM-5.3-Flash; native multimodal; 3x quota vs GLM-5.3"
+    weaknesses: "Less depth than GLM-5.3"
+
+    pricing:
+      text:
+        in: 0.1
+        out: 1.2
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: api
     limits:
       max_input_tokens: 1000000
       max_output_tokens: 128000
@@ -4160,7 +4491,7 @@ model_list:
     reasoning_effort: "high"
   metadata:
     provider: zai
-    behavesAs: claude-opus-5-5
+    behavesAs: claude-opus-5-6
     description: "Z.AI GLM-5.3-FlashX 1M alias (OpenAI-compat)"
     strengths: "Claude Code [1m] suffix; native 1M context; faster variant"
     weaknesses: "Less depth than GLM-5.3"
@@ -5014,6 +5345,138 @@ model_list:
       input: [text, image]
       output: [text]
     supports_tools: true
+- model_name: "alibaba-paid/qwen3.8-flash"
+  litellm_params:
+    model: anthropic/qwen3.8-flash
+    api_key: os.environ/DASHSCOPE_API_KEY
+    api_base: os.environ/DASHSCOPE_ANTHROPIC_BASE_URL
+    drop_params: false
+    additional_drop_params: ["context_management", "thinking"]
+    reasoning_effort: "low"
+  metadata:
+    provider: alibaba
+    description: "Alibaba Qwen 3.8 Flash via Model Studio pay-as-you-go (DashScope) Anthropic API"
+    strengths: "Fast Qwen 3.8, 1M context, vision; paid lane independent of token-plan quota"
+    weaknesses: "Less depth than Qwen 3.8 Max / DeepSeek V4 Pro"
+
+    pricing:
+      text:
+        in: 0.11
+        out: 0.6
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: model-studio pay-as-you-go
+    limits:
+      max_input_tokens: 131072
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      default_level: "low"
+    tokens_per_second: 60
+    notes: pay-as-you-go DashScope; needs DASHSCOPE_API_KEY and
+      DASHSCOPE_ANTHROPIC_BASE_URL (workspace-qualified Model Studio endpoint,
+      WORKSPACEID.ap-southeast-1.maas.aliyuncs.com/apps/anthropic, Singapore
+      region) in the proxy env; distinct from the alibaba/* token-plan lane
+    context_window: 131072
+    modalities:
+      input: [text, image, audio, video]
+      output: [text]
+    supports_tools: true
+- model_name: "alibaba-paid/qwen3.6-flash"
+  litellm_params:
+    model: anthropic/qwen3.6-flash
+    api_key: os.environ/DASHSCOPE_API_KEY
+    api_base: os.environ/DASHSCOPE_ANTHROPIC_BASE_URL
+    drop_params: false
+    additional_drop_params: ["context_management", "thinking"]
+    reasoning_effort: "low"
+  metadata:
+    provider: alibaba
+    description: "Alibaba Qwen 3.6 Flash via Model Studio pay-as-you-go (DashScope) Anthropic API"
+    strengths: "Fast, cheap, vision, 1M context; paid lane independent of token-plan quota"
+    weaknesses: "Least depth of the Qwen chat set"
+
+    pricing:
+      text:
+        in: 0.09
+        out: 0.5
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: model-studio pay-as-you-go
+    limits:
+      max_input_tokens: 131072
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      default_level: "low"
+    tokens_per_second: 60
+    notes: pay-as-you-go DashScope; needs DASHSCOPE_API_KEY and
+      DASHSCOPE_ANTHROPIC_BASE_URL (workspace-qualified Model Studio endpoint,
+      WORKSPACEID.ap-southeast-1.maas.aliyuncs.com/apps/anthropic, Singapore
+      region) in the proxy env; distinct from the alibaba/* token-plan lane
+    context_window: 131072
+    modalities:
+      input: [text, image]
+      output: [text]
+    supports_tools: true
+- model_name: "alibaba-paid/deepseek-v4.1-flash"
+  litellm_params:
+    model: anthropic/deepseek-v4.1-flash
+    api_key: os.environ/DASHSCOPE_API_KEY
+    api_base: os.environ/DASHSCOPE_ANTHROPIC_BASE_URL
+    drop_params: false
+    additional_drop_params: ["context_management", "thinking"]
+    reasoning_effort: "low"
+  metadata:
+    provider: alibaba
+    description: "DeepSeek V4.1 Flash via Alibaba Model Studio pay-as-you-go (DashScope) Anthropic API"
+    strengths: "Cheapest qualifier, fast 1M reasoning; paid lane independent of token-plan quota"
+    weaknesses: "Text-only"
+
+    pricing:
+      text:
+        in: 0.14
+        out: 0.28
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: model-studio pay-as-you-go
+    limits:
+      max_input_tokens: 131072
+      max_output_tokens: 65536
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      default_level: "low"
+    tokens_per_second: 50
+    notes: pay-as-you-go DashScope; needs DASHSCOPE_API_KEY and
+      DASHSCOPE_ANTHROPIC_BASE_URL (workspace-qualified Model Studio endpoint,
+      WORKSPACEID.ap-southeast-1.maas.aliyuncs.com/apps/anthropic, Singapore
+      region) in the proxy env; distinct from the alibaba/* token-plan lane
+    context_window: 131072
+    modalities:
+      input: [text]
+      output: [text]
+    supports_tools: true
 - model_name: "alibaba/deepseek-v4-pro"
   litellm_params:
     model: anthropic/deepseek-v4-pro
@@ -5554,6 +6017,51 @@ model_list:
       input: [text, image, video]
       output: [text]
     supports_tools: true
+- model_name: "alibaba/glm-5.4"
+  litellm_params:
+    model: anthropic/glm-5.4
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params: ["context_management", "thinking"]
+    reasoning_effort: "high"
+  metadata:
+    provider: alibaba
+    description: "GLM-5.4 via Alibaba Token Plan Anthropic API"
+    strengths: "Z.AI flagship GLM on Token Plan; strong coding/SWE, 1M context"
+    weaknesses: "Text-only; newest SKU — verify console listing"
+
+    pricing:
+      text:
+        in: 1.4
+        out: 4.4
+        cached_in: 0.26
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: subscription
+    limits:
+      max_input_tokens: 200000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: "high"
+    tokens_per_second: 80
+    notes: glm priced at z.ai list rate (served via DashScope); subscription 
+      plan; list price shown for reference
+    context_window: 200000
+    modalities:
+      input: [text, image, video]
+      output: [text]
+    supports_tools: true
 - model_name: "alibaba/glm-5.3[1m]"
   litellm_params:
     model: anthropic/glm-5.3
@@ -5565,6 +6073,51 @@ model_list:
   metadata:
     provider: alibaba
     description: "GLM-5.3 1M alias via Alibaba Token Plan Anthropic API"
+    strengths: "Claude Code [1m] suffix; native 1M context"
+    weaknesses: "Text-only; newest SKU — verify console listing"
+
+    pricing:
+      text:
+        in: 1.4
+        out: 4.4
+        cached_in: 0.26
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: "high"
+    tokens_per_second: 80
+    notes: glm priced at z.ai list rate (served via DashScope); subscription 
+      plan; list price shown for reference
+    context_window: 1000000
+    modalities:
+      input: [text, image, video]
+      output: [text]
+    supports_tools: true
+- model_name: "alibaba/glm-5.4[1m]"
+  litellm_params:
+    model: anthropic/glm-5.4
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params: ["context_management", "thinking"]
+    reasoning_effort: "high"
+  metadata:
+    provider: alibaba
+    description: "GLM-5.4 1M alias via Alibaba Token Plan Anthropic API"
     strengths: "Claude Code [1m] suffix; native 1M context"
     weaknesses: "Text-only; newest SKU — verify console listing"
 
@@ -7496,6 +8049,49 @@ model_list:
       input: [text]
       output: [text]
     supports_tools: true
+- model_name: "dory"
+  litellm_params:
+    model: openai/dory
+    api_base: https://inference.noizu.com/v1
+    api_key: os.environ/LITELLM_API_KEY
+    drop_params: true
+    additional_drop_params: ["context_management", "thinking"]
+    extra_headers:
+      CF-Access-Client-Id: os.environ/CF_LITELLM_CLIENT_ID
+      CF-Access-Client-Secret: os.environ/CF_LITELLM_CLIENT_SECRET
+  metadata:
+    provider: litellm
+    description: "NVIDIA Dory 1.0 4B via the shared LiteLLM gateway (inference.noizu.com)"
+    strengths: "Cluster-served vLLM; no local VRAM needed"
+    weaknesses: "Small 4B model; endpoint is Cloudflare-Access-gated for non-trusted egress"
+
+    pricing:
+      text:
+        in: 0
+        out: 0
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: self-hosted
+    limits:
+      max_input_tokens:
+      max_output_tokens:
+      max_thinking_tokens:
+    thinking:
+      supported:
+      levels:
+      default_level:
+    tokens_per_second:
+    notes: "self-hosted vllm-dory (ns platform-ai, ClusterIP) fronted by go-litellm; auth LITELLM_API_KEY = dc auto litellm_master_key; context window/tools support unverified 2026-11-11 (deploy in flight)"
+    context_window:
+    modalities:
+      input: [text]
+      output: [text]
+    supports_tools: true
 - model_name: "local-large"
   litellm_params:
     model: ollama/llama3.3:70b
@@ -7689,6 +8285,136 @@ model_list:
     tokens_per_second:
     notes: local hardware
     context_window: 8192
+    modalities:
+      input: [text]
+      output: [text]
+    supports_tools: true
+- model_name: "lmstudio/qwen3.8-27b"
+  litellm_params:
+    model: openai/qwen/qwen3.8-27b
+    api_base: http://localhost:3717/v1
+    api_key: fake-key
+    drop_params: true
+    max_tokens: 16384
+    additional_drop_params: ["context_management", "thinking"]
+  metadata:
+    provider: local
+    description: "Local LM Studio qwen3.8-27b (localhost:3717)"
+    strengths: "Free, private, no rate limits"
+    weaknesses: "Requires LM Studio running locally with the model loaded"
+
+    pricing:
+      text:
+        in: 0
+        out: 0
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: free
+    limits:
+      max_input_tokens: 100000
+      max_output_tokens: 16384
+      max_thinking_tokens:
+    thinking:
+      supported:
+      levels:
+      default_level:
+    tokens_per_second:
+    notes: requires LM Studio running locally with the model loaded
+    context_window: 100000
+    modalities:
+      input: [text]
+      output: [text]
+    supports_tools: true
+# strata: qwen3.8-flash (iq3_s quant) served OpenAI-compatible on noizu.server
+# 127.0.0.1:8080, reached through the launchd ssh tunnel com.noizu.tunnel-8080
+# (Mac 127.0.0.1:8080 -> server 127.0.0.1:8080). Key: STRATA_API_KEY in .secrets.
+- model_name: "strata/qwen3.8-flash"
+  litellm_params:
+    model: openai/qwen3.8-flash-next-iq3_s
+    api_base: http://localhost:8080/v1
+    api_key: os.environ/STRATA_API_KEY
+    drop_params: true
+    max_tokens: 16384
+    additional_drop_params: ["context_management", "thinking"]
+  metadata:
+    provider: local
+    description: "Strata qwen3.8-flash (iq3_s) on noizu.server via ssh tunnel (localhost:8080)"
+    strengths: "Free, private, no rate limits, 128k context"
+    weaknesses: "Requires the com.noizu.tunnel-8080 ssh tunnel and the strata server on noizu.server"
+
+    pricing:
+      text:
+        in: 0
+        out: 0
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: free
+    limits:
+      max_input_tokens: 131072
+      max_output_tokens: 16384
+      max_thinking_tokens:
+    thinking:
+      supported:
+      levels:
+      default_level:
+    tokens_per_second:
+    notes: requires the ssh tunnel to noizu.server port 8080 and STRATA_API_KEY
+    context_window: 131072
+    modalities:
+      input: [text]
+      output: [text]
+    supports_tools: true
+# zeno: socrates-1 served OpenAI-compatible by the Zeno desktop app on this Mac
+# (127.0.0.1:11435). Same STRATA_API_KEY. Slow decode (~7.6 tok/s measured
+# 2026-12-15); OpenAI tool calls verified. Context window not published.
+- model_name: "zeno/socrates-1"
+  litellm_params:
+    model: openai/socrates-1
+    api_base: http://localhost:11435/v1
+    api_key: os.environ/STRATA_API_KEY
+    drop_params: true
+    max_tokens: 8192
+    timeout: 900
+    additional_drop_params: ["context_management", "thinking"]
+  metadata:
+    provider: local
+    description: "Zeno socrates-1 (local Zeno desktop app, localhost:11435)"
+    strengths: "Free, private, no rate limits, tool calls"
+    weaknesses: "Slow decode (~7.6 tok/s); requires the Zeno desktop app running"
+
+    pricing:
+      text:
+        in: 0
+        out: 0
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: free
+    limits:
+      max_input_tokens:
+      max_output_tokens: 8192
+      max_thinking_tokens:
+    thinking:
+      supported:
+      levels:
+      default_level:
+    tokens_per_second: 7.6
+    notes: requires the Zeno desktop app (ai.zeno.desktop) running and STRATA_API_KEY
+    context_window:
     modalities:
       input: [text]
       output: [text]
@@ -8557,6 +9283,54 @@ model_list:
       input: [text, image, video]
       output: [text]
     supports_tools: true
+- model_name: "zai/glm-5.4[1m]"
+  litellm_params:
+    model: anthropic/glm-5.4
+    api_key: os.environ/ZAI_SUB_KEY
+    api_base: https://api.z.ai/api/anthropic
+    drop_params: false
+    additional_drop_params: [context_management, thinking]
+    reasoning_effort: max
+    extra_headers: {anthropic-product: claude_code}
+  metadata:
+    provider: zai
+    behavesAs: claude-fable-5-2
+    description: Real-name copy of zai/fable[1m] — ZAI GLM 5.3 1M context (fable
+      tier)
+    strengths: Flagship coding/agent; Claude Fable 5-level, large context
+    weaknesses: Slower, more expensive; text-only
+
+    pricing:
+      text:
+        in: 1.4
+        out: 4.4
+        cached_in: 0.26
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: max
+    tokens_per_second: 80
+    notes: 'GLM-5.4 family rejects reasoning_effort=medium (valid: low|high|max);
+      subscription plan; list price shown for reference'
+    context_window: 1000000
+    modalities:
+      input: [text, image, video]
+      output: [text]
+    supports_tools: true
 - model_name: "zai/glm-5.3 (sub, high)[1m]"
   litellm_params:
     model: anthropic/glm-5.3
@@ -8599,6 +9373,54 @@ model_list:
       default_level: high
     tokens_per_second: 80
     notes: 'GLM-5.3 family rejects reasoning_effort=medium (valid: low|high|max);
+      subscription plan; list price shown for reference'
+    context_window: 1000000
+    modalities:
+      input: [text, image, video]
+      output: [text]
+    supports_tools: true
+- model_name: "zai/glm-5.4 (sub, high)[1m]"
+  litellm_params:
+    model: anthropic/glm-5.4
+    api_key: os.environ/ZAI_SUB_KEY
+    api_base: https://api.z.ai/api/anthropic
+    drop_params: false
+    additional_drop_params: [context_management, thinking]
+    reasoning_effort: high
+    extra_headers: {anthropic-product: claude_code}
+  metadata:
+    provider: zai
+    behavesAs: claude-fable-5-2
+    description: Real-name copy of zai/fable[1m] — ZAI GLM 5.3 1M context (fable
+      tier)
+    strengths: Flagship coding/agent; Claude Fable 5-level, large context
+    weaknesses: Slower, more expensive; text-only
+
+    pricing:
+      text:
+        in: 1.4
+        out: 4.4
+        cached_in: 0.26
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: high
+    tokens_per_second: 80
+    notes: 'GLM-5.4 family rejects reasoning_effort=medium (valid: low|high|max);
       subscription plan; list price shown for reference'
     context_window: 1000000
     modalities:
@@ -10385,6 +11207,202 @@ model_list:
       output:
       - text
     supports_tools: true
+- model_name: alibaba/qwen4-max-preview (sub, max)
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: max
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: max
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: alibaba/qwen4-max-preview (sub, high)
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: high
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: high
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: alibaba/qwen4-max-preview (sub, medium)
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: medium
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: medium
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: alibaba/qwen4-max-preview (sub, low)
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: low
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: low
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
 - model_name: alibaba/deepseek-v4-pro (sub, max)
   litellm_params:
     model: anthropic/deepseek-v4-pro
@@ -10790,6 +11808,59 @@ model_list:
       output:
       - text
     supports_tools: true
+- model_name: zai/glm-5.4 (sub, max)[1m]
+  litellm_params:
+    model: anthropic/glm-5.4
+    api_key: os.environ/ZAI_SUB_KEY
+    api_base: https://api.z.ai/api/anthropic
+    drop_params: true
+    additional_drop_params:
+    - context_management
+    - thinking
+    - reasoning_effort
+    reasoning_effort: max
+    extra_headers:
+      anthropic-product: claude_code
+  metadata:
+    provider: zai
+    behavesAs: claude-fable-5-2
+    description: Z.AI GLM-5.4 (subscription, max thinking)
+    strengths: Deepest reasoning depth
+    weaknesses: Slowest, most expensive
+    pricing:
+      text:
+        in: 1.4
+        out: 4.4
+        cached_in: 0.26
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 128000
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels:
+      - low
+      - medium
+      - high
+      default_level: max
+    tokens_per_second: 80
+    notes: 'GLM-5.4 family rejects reasoning_effort=medium (valid: low|high|max); subscription plan; list price shown for reference'
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - video
+      output:
+      - text
+    supports_tools: true
 - model_name: zai/glm-5.3-flash (sub, max)[1m]
   litellm_params:
     model: anthropic/glm-5.3-flash
@@ -10892,6 +11963,824 @@ model_list:
       input:
       - text
       - image
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen4-haiku
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: low
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: low
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen4-sonnet
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: medium
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: medium
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen4-opus
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: high
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: high
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen4-fable
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: max
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: max
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen3.8-flash-sonnet
+  litellm_params:
+    model: anthropic/qwen3.8-flash
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: medium
+  metadata:
+    provider: alibaba
+    description: qwen3.8-flash subscription, medium thinking
+    strengths: Fast Qwen 3.8, 1M context, vision
+    weaknesses: Less depth than Qwen 3.8 Max / DeepSeek V4 Pro
+    pricing:
+      text:
+        in: 0.11
+        out: 0.6
+        cached_in: null
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 131072
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: medium
+    tokens_per_second: 60
+    notes: subscription plan; list price shown for reference; Qwen3.8 family natively omni-modal (audio/video in)
+    context_window: 131072
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen3.8-flash-opus
+  litellm_params:
+    model: anthropic/qwen3.8-flash
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: high
+  metadata:
+    provider: alibaba
+    description: qwen3.8-flash subscription, high thinking
+    strengths: Fast Qwen 3.8, 1M context, vision
+    weaknesses: Less depth than Qwen 3.8 Max / DeepSeek V4 Pro
+    pricing:
+      text:
+        in: 0.11
+        out: 0.6
+        cached_in: null
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 131072
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: high
+    tokens_per_second: 60
+    notes: subscription plan; list price shown for reference; Qwen3.8 family natively omni-modal (audio/video in)
+    context_window: 131072
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen-lm
+  litellm_params:
+    model: openai/qwen/qwen3.8-27b
+    api_base: http://localhost:3717/v1
+    api_key: fake-key
+    drop_params: true
+    max_tokens: 16384
+    reasoning_effort: low
+    additional_drop_params: ["context_management", "thinking"]
+  metadata:
+    provider: local
+    description: "Local LM Studio qwen3.8-27b (localhost:3717), LOW thinking"
+    strengths: "Free, private, no rate limits"
+    weaknesses: "Requires LM Studio running locally with the model loaded"
+
+    pricing:
+      text:
+        in: 0
+        out: 0
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: free
+    limits:
+      max_input_tokens: 100000
+      max_output_tokens: 16384
+      max_thinking_tokens:
+    thinking:
+      supported:
+      levels:
+      default_level:
+    tokens_per_second:
+    notes: requires LM Studio running locally with the model loaded
+    context_window: 100000
+    modalities:
+      input: [text]
+      output: [text]
+    supports_tools: true
+- model_name: alibaba/qwen4-max-preview (sub, low)[1m]
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: low
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: low
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: alibaba/qwen4-max-preview (sub, medium)[1m]
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: medium
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: medium
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: alibaba/qwen4-max-preview (sub, high)[1m]
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: high
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: high
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: alibaba/qwen4-max-preview (sub, max)[1m]
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: max
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: max
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen4-haiku[1m]
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: low
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: low
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen4-sonnet[1m]
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: medium
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: medium
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen4-opus[1m]
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: high
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: high
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen4-fable[1m]
+  litellm_params:
+    model: anthropic/qwen4-max-preview
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: max
+  metadata:
+    provider: alibaba
+    description: Qwen4.0 Max Preview — agent/coding-first, 1M context (preview)
+    strengths: Newest Qwen flagship preview, 1M context, agent/coding-first
+    weaknesses: Preview ID — may be renamed/retired at GA; rate unpublished
+    pricing:
+      text:
+        in: 2.0
+        out: 6.0
+        cached_in: 0.25
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: max
+    tokens_per_second: 40
+    notes: PREVIEW PROMO ~80% off at launch (2026-11-11); exact rate unpublished
+      — verify in Model Studio console; subscription plan; list price shown for
+      reference
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen3.8-flash-sonnet[1m]
+  litellm_params:
+    model: anthropic/qwen3.8-flash
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: medium
+  metadata:
+    provider: alibaba
+    description: qwen3.8-flash subscription, medium thinking
+    strengths: Fast Qwen 3.8, 1M context, vision
+    weaknesses: Less depth than Qwen 3.8 Max / DeepSeek V4 Pro
+    pricing:
+      text:
+        in: 0.11
+        out: 0.6
+        cached_in: null
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: medium
+    tokens_per_second: 60
+    notes: subscription plan; list price shown for reference; Qwen3.8 family natively omni-modal (audio/video in)
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
+      - video
+      output:
+      - text
+    supports_tools: true
+- model_name: qwen3.8-flash-opus[1m]
+  litellm_params:
+    model: anthropic/qwen3.8-flash
+    api_key: os.environ/QWEN_SUB_KEY
+    api_base: https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic
+    drop_params: false
+    additional_drop_params:
+    - context_management
+    - thinking
+    reasoning_effort: high
+  metadata:
+    provider: alibaba
+    description: qwen3.8-flash subscription, high thinking
+    strengths: Fast Qwen 3.8, 1M context, vision
+    weaknesses: Less depth than Qwen 3.8 Max / DeepSeek V4 Pro
+    pricing:
+      text:
+        in: 0.11
+        out: 0.6
+        cached_in: null
+      audio:
+        in: null
+        out: null
+      image:
+        in: null
+        out: null
+      source: subscription
+    limits:
+      max_input_tokens: 1000000
+      max_output_tokens: 32768
+      max_thinking_tokens: 32768
+    thinking:
+      supported: true
+      levels: null
+      default_level: high
+    tokens_per_second: 60
+    notes: subscription plan; list price shown for reference; Qwen3.8 family natively omni-modal (audio/video in)
+    context_window: 1000000
+    modalities:
+      input:
+      - text
+      - image
+      - audio
       - video
       output:
       - text

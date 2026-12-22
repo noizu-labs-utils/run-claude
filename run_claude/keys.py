@@ -5,12 +5,17 @@ ZAI_SUB_KEY_TYNA → tyna). Models bind via litellm_params.api_key_name so
 ``run-claude keys switch zai tyna`` re-points the zai/* family without
 changing model ids.
 
-``zai-alt/*`` (and ``zai-oa-alt/*``) are catalog clones of ``zai/*`` /
-``zai-oa/*``. Each family is rebound independently:
+Family cloning (``FAMILY_CLONES``) still exists as a mechanism: a dest family
+is a SKU-identical copy of a source family with its own default key env, and
+each family is rebound independently::
 
-    run-claude keys switch zai     tyna   # zai-pro group
-    run-claude keys switch zai-alt zai    # zai-pro-alt group
-    run-claude keys switch zai-alt tyna
+    run-claude keys switch zai     tyna   # point zai/* at the tyna key
+
+It carries no entries as of 2026-12-16: the ``zai-alt`` / ``zai-oa-alt`` lane
+was retired when that z.ai subscription ran out of credit (429 ``[1113]
+Insufficient balance``). The ``tyna`` named key is kept, so recharging the
+account and rebinding it to the ``zai/*`` family remains a single command;
+re-adding a clone entry would revive the separate-id lane if ever wanted.
 """
 
 from __future__ import annotations
@@ -37,10 +42,9 @@ ALIASES: dict[str, str] = {
 # Catalog clones: dest family is a SKU-identical copy of source with its own
 # default key env. `keys switch <dest> <key>` does not move the source family.
 # (source_family, dest_family, default_api_key_env)
-FAMILY_CLONES: tuple[tuple[str, str, str], ...] = (
-    ("zai", "zai-alt", "ZAI_SUB_KEY_TYNA"),
-    ("zai-oa", "zai-oa-alt", "ZAI_SUB_KEY_TYNA"),
-)
+# Empty as of 2026-12-16: the zai-alt / zai-oa-alt clones were retired with the
+# second z.ai subscription. Add an entry back to reintroduce a clone family.
+FAMILY_CLONES: tuple[tuple[str, str, str], ...] = ()
 
 _SUB_KEY_TAIL = re.compile(r"^(?P<head>.+)_SUB_KEY(?:_(?P<suffix>.+))?$")
 

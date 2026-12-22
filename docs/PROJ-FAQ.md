@@ -74,18 +74,20 @@ Yes, as long as the watchdog is running (it's auto-spawned by `proxy start` and 
 
 Yes — models are refcounted, not directory-exclusive, so directory A on `cerebras` and directory B on `groq` can both have their models live in the same LiteLLM proxy simultaneously. Each `enter` increments the refcount for the models its profile needs; each `leave` decrements it; a model only gets a teardown lease once its refcount hits zero.
 
-The same mechanism is how two Z.AI groups infer at once: directory A on `zai-pro` (`zai/*`) and directory B on `zai-pro-alt` (`zai-alt/*`). Each family has its own key binding.
+The same refcounting is why any two profiles can infer at once — directory A on `zai-pro` and directory B on `cerebras`, for example. Note that as of 2026-12-16 there is no second Z.AI *profile* to pair a second directory against (see the next question).
 
 ### Can I run both Z.AI subscriptions at the same time?
 
-Yes. `zai-pro` and `zai-pro-alt` (`zai-alt`) are SKU-identical groups with independent keys. Defaults: `zai/*` → `ZAI_SUB_KEY`, `zai-alt/*` → `ZAI_SUB_KEY_TYNA`. Rebind either family without moving the other:
+Not any more. The `zai-alt` / `zai-pro-alt` clone lane was retired 2026-12-16 when the second Z.AI subscription ran out of credit (429 `[1113] Insufficient balance or no resource package`), so there is one Z.AI profile (`zai-pro`, plus the `zai4-pro` 5.4 variant and the `zai-fast` / `zai-max` level variants), all bound to the `zai/*` family and one key.
+
+What still works is re-pointing that one family at the other named credential — which is the path back if the account is ever recharged:
 
 ```
-run-claude keys switch zai tyna
-run-claude keys switch zai-alt zai
+run-claude keys switch zai tyna   # zai/* now uses the Tyna key
+run-claude keys switch zai zai    # back to the primary key
 ```
 
-Same key on both groups is valid (two sessions, one quota). Different keys are valid (two quotas). Concurrent doubling only happens when the two env vars are actually different accounts.
+The practical consequence: every session and every subagent shares one Z.AI quota, so a fan-out spends that quota for everyone. Keep fan-outs small, lean on the flash tier, and canary a lane that 429'd within the last 24h.
 
 → *See [PROJ-HOWTO.md](PROJ-HOWTO.md#how-to-run-two-independent-zai-groups-same-models-own-keys).*
 

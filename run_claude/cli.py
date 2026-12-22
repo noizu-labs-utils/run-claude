@@ -1277,7 +1277,6 @@ def cmd_keys(args: argparse.Namespace) -> int:
             if not key or (not target and not using):
                 print("Usage: run-claude keys switch <target> <key>", file=sys.stderr)
                 print("Example: run-claude keys switch zai tyna", file=sys.stderr)
-                print("         run-claude keys switch zai-alt zai", file=sys.stderr)
                 return 2
             key = canonical_key_name(key)
             env = env_for_name(key)

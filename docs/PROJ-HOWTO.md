@@ -59,33 +59,41 @@ Task-oriented guides for the things you'll actually do with `run-claude`. For *w
 
 ### How to: run two independent Z.AI groups (same models, own keys)
 
-**Goal:** two SKU-identical Z.AI groups (`zai/*` and `zai-alt/*`) that can share a key or use different keys.
-**Prereqs:** `ZAI_SUB_KEY` (and optionally `ZAI_SUB_KEY_TYNA`) in `~/.config/run-claude/.secrets`; proxy running.
+> **Retired 2026-12-16.** The `zai-alt` / `zai-pro-alt` / `zai4-alt` profiles and the
+> `zai-alt/*` / `zai-oa-alt/*` clone families were removed when that second Z.AI
+> subscription ran out of credit (429 `[1113] Insufficient balance or no resource
+> package`). `FAMILY_CLONES` in `keys.py` is now empty; the mechanism remains, so a
+> recharged account can be added back with one entry. What still works today is binding
+> the **`zai/*` family itself** to the `tyna` named key — described below.
 
-`zai-pro` talks to family `zai/*` (default `ZAI_SUB_KEY`). `zai-pro-alt` / `zai-alt` talks to family `zai-alt/*` (default `ZAI_SUB_KEY_TYNA`). The SKUs are the same; only the key binding differs.
+**Goal:** point the `zai/*` family at either named key without changing model ids.
+**Prereqs:** `ZAI_SUB_KEY` (and, if the second account is recharged, `ZAI_SUB_KEY_TYNA`) in
+`~/.config/run-claude/.secrets`; proxy running.
 
-1. Two sessions on different keys (the default):
+1. Run on the primary account:
    ```bash
    run-claude with zai-pro        # zai/*  → ZAI_SUB_KEY
-   run-claude with zai-pro-alt    # zai-alt/* → ZAI_SUB_KEY_TYNA
    ```
-2. Point either group at either named key without touching the other:
+2. Point the family at a different named key:
    ```bash
-   run-claude keys switch zai tyna      # zai-pro now uses Tyna
-   run-claude keys switch zai-alt zai   # zai-pro-alt now uses the main key
-   run-claude keys switch zai-alt tyna  # put alt back on Tyna
+   run-claude keys switch zai tyna    # zai/* now uses the Tyna key
+   run-claude keys switch zai zai     # back to the primary key
    ```
 3. From zellij:
    ```bash
    zj-tab --zai .
-   zj-tab --zai-alt .
    ```
 
-**Verify:** `run-claude profiles view zai-pro-alt` shows opus/sonnet/haiku/fable as `zai-alt/*` with `KEY ENV` `ZAI_SUB_KEY_TYNA`. After a switch, `run-claude keys list` shows persisted family bindings (`zai -> tyna`, `zai-alt -> zai`).
+**Verify:** `run-claude keys list` shows persisted family bindings (`zai -> tyna`);
+`run-claude profiles view zai-pro` shows the override (`OVERRIDE`) on the `zai` key set.
 **Gotchas:**
-- `keys switch zai tyna` does **not** move `zai-alt/*`. Each family is independent.
-- Concurrent quota only doubles if `ZAI_SUB_KEY` and `ZAI_SUB_KEY_TYNA` are actually different accounts. Same value in both env vars means two groups, one quota.
-- Tyna SKUs live under the switchable `zai-alt/*` clone family (keyed `ZAI_SUB_KEY_TYNA`); the old `zai-tyna/*` tier aliases were removed.
+- There is no second Z.AI *profile* any more, so two tabs cannot sit on two different Z.AI
+  keys at once. One family, one key at a time — the 5-hour quota is shared across every
+  session, which is the reason fan-outs should stay small and lean on the flash tier.
+- `keys switch` rebinds models already in the gateway; if the family isn't live it pulls the
+  catalog entries for that family first.
+- Tyna SKUs no longer live under a `zai-alt/*` clone family; the older `zai-tyna/*` tier
+  aliases were already removed.
 
 ## Recurring Workflow
 

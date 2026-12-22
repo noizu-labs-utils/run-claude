@@ -641,7 +641,8 @@ def hydrate_model_def(model_def: ModelDef) -> ModelDef:
             hydrated_value = os.environ.get(env_var)
             if hydrated_value:
                 hydrated_params[key] = hydrated_value
-                print(f"[HYDRATE] {key}: os.environ/{env_var} -> {hydrated_value[:20]}..." if len(hydrated_value) > 20 else f"[HYDRATE] {key}: os.environ/{env_var} -> {hydrated_value}", file=sys.stderr)
+                # Never echo any part of the value: it is usually a secret (api_key).
+                print(f"[HYDRATE] {key}: os.environ/{env_var} -> <set, {len(hydrated_value)} chars>", file=sys.stderr)
             else:
                 # Keep original if env var not found
                 hydrated_params[key] = value

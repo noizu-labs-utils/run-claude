@@ -104,6 +104,9 @@ _USER_PROFILES_TEMPLATE = """\
 #   extended:                               # Optional: additional models to load
 #     - "custom-model-1"
 #     - "custom-model-2"
+#   extended_extra:                         # Optional: appended after `extended` —
+#     - "jimmy/llama3.1-8b"                 # lets one profile add models to a SHARED
+#                                           # anchor list without mutating it
 #
 # To disable a built-in profile, set model: null
 # Example:
@@ -297,6 +300,11 @@ class ModelMetadata:
     modalities: dict[str, Any] | None = None
     supports_tools: bool | None = None
     behaves_as: str = ""
+    # Prerequisite-service declaration (run_claude/services.py): when a model
+    # carries this block, any profile referencing the model gets the service
+    # checked + auto-started before the profile's models register. Generic
+    # metadata — usable by strata/lmstudio, not jimmy-specific.
+    requires_service: dict[str, Any] | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ModelMetadata:
@@ -314,6 +322,7 @@ class ModelMetadata:
             modalities=data.get("modalities") if isinstance(data.get("modalities"), dict) else None,
             supports_tools=data.get("supports_tools") if isinstance(data.get("supports_tools"), bool) else None,
             behaves_as=str(data.get("behavesAs") or data.get("behaves_as") or ""),
+            requires_service=data.get("requires_service") if isinstance(data.get("requires_service"), dict) else None,
         )
 
 
@@ -382,6 +391,10 @@ class ProfileMeta:
     haiku_model: str = ""
     fable_model: str = ""
     extended: list[str] = field(default_factory=list)
+    # Appended after `extended` — lets one profile add models to a SHARED anchor
+    # list (&anthropic-extended) without mutating it for other profiles that
+    # reference the same anchor. Merged in resolve_profile_models().
+    extended_extra: list[str] = field(default_factory=list)
     # Endpoint-only override: suppress the ANTHROPIC_DEFAULT_*_MODEL exports so
     # Claude Code keeps its own default model selection.
     env_passthrough: bool = False
@@ -391,6 +404,9 @@ class ProfileMeta:
         extended = data.get("extended", [])
         if extended is None:
             extended = []
+        extended_extra = data.get("extended_extra", [])
+        if extended_extra is None:
+            extended_extra = []
         return cls(
             name=data.get("name", ""),
             opus_model=data.get("opus_model", ""),
@@ -398,6 +414,7 @@ class ProfileMeta:
             haiku_model=data.get("haiku_model", ""),
             fable_model=data.get("fable_model") or "",
             extended=extended,
+            extended_extra=extended_extra,
             env_passthrough=_coerce_bool(data.get("env_passthrough"), False),
         )
 
@@ -665,6 +682,8 @@ def resolve_profile_models(profile: Profile, debug: bool = False) -> list[ModelD
     # Include extended models from profile
     if profile.meta.extended:
         model_names.extend(profile.meta.extended)
+    if profile.meta.extended_extra:
+        model_names.extend(profile.meta.extended_extra)
 
     # Always include ultra, fast, and cheap models
     model_names.extend(ALWAYS_INCLUDE_MODELS)

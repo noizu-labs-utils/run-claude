@@ -120,6 +120,12 @@ def main() -> int:
     wipe_p.add_argument("--force", "-f", action="store_true", help="Skip confirmation prompt")
 
     # keys - runtime named-key registry on go-litellm
+    services_p = subparsers.add_parser("services", help="Prerequisite services for models (requires_service)")
+    services_p.add_argument("services_command", choices=["status", "ensure"], help="status: report-only; ensure: start when needed")
+    services_p.add_argument("profile", help="Profile whose referenced models may require services")
+    services_p.add_argument("--debug", action="store_true", help="Debug output")
+    services_p.set_defaults(func=cmd_services)
+
     keys_p = subparsers.add_parser("keys", help="Runtime provider key swap (go-litellm)")
     keys_sub = keys_p.add_subparsers(dest="keys_command")
     keys_sub.add_parser("list", help="List named keys and live model bindings")
@@ -229,6 +235,8 @@ def main() -> int:
         return cmd_profiles(args)
     elif args.command == "models":
         return cmd_models(args)
+    elif args.command == "services":
+        return args.func(args)
     elif args.command == "keys":
         return cmd_keys(args)
     elif args.command == "chat":
@@ -273,6 +281,19 @@ def cmd_enter(args: argparse.Namespace) -> int:
     print(f"[MODELS_FOR_REGISTRATION] {len(profile.model_list)} models:", file=sys.stderr)
     for m in profile.model_list:
         print(f"  - {m.model_name}", file=sys.stderr)
+
+    # Prerequisite services (metadata.requires_service): e.g. the chatjimmy
+    # wrapper's model server for jimmy/llama3.1-8b. Warnings never block enter —
+    # a required-service model is an optional extended entry. After ensuring,
+    # re-hydrate so a freshly generated/persisted token reaches the gateway in
+    # the /model/new payload: the running proxy process cannot resolve
+    # os.environ values that postdate its start.
+    try:
+        from .services import ensure_services
+        ensure_services(profile.model_list, debug=debug)
+        profile.model_list = [profiles.hydrate_model_def(m) for m in profile.model_list]
+    except Exception as e:
+        print(f"Warning: prerequisite-service pass failed: {e}", file=sys.stderr)
 
     # Start front proxy (always-on for all profiles)
     if not proxy.is_front_proxy_running():
@@ -986,6 +1007,37 @@ def cmd_profiles(args: argparse.Namespace) -> int:
     else:
         print("Usage: run-claude profiles {list|show|view|install}")
         return 1
+
+
+def cmd_services(args: argparse.Namespace) -> int:
+    """Handle services command — report/ensure prerequisite services for a profile."""
+    from . import profiles
+    from .services import ensure_services, services_status
+
+    debug = getattr(args, 'debug', False)
+    profile = profiles.load_profile(args.profile, debug=debug)
+    if profile is None:
+        print(f"Error: Profile not found: {args.profile}", file=sys.stderr)
+        return 1
+
+    if args.services_command == "ensure":
+        results = ensure_services(profile.model_list, debug=debug)
+        if not results:
+            print("No prerequisite services for this profile's models.")
+            return 0
+        for status, detail in results:
+            tag = {"ready": "READY", "started": "STARTED"}.get(status, "WARNING")
+            print(f"[{tag}] {detail}")
+        return 0
+
+    # status (report-only — no spawn, no secret generation)
+    status = services_status(profile.model_list, debug=debug)
+    if not status:
+        print("No prerequisite services for this profile's models.")
+        return 0
+    for name, state in status:
+        print(f"{name}: {state}")
+    return 0
 
 
 def cmd_models(args: argparse.Namespace) -> int:

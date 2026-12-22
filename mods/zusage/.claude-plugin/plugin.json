@@ -1,0 +1,7 @@
+{
+  "name": "zusage",
+  "version": "0.1.0",
+  "author": { "name": "Keith Brings" },
+  "description": "Slash command /zusage: renders z.ai quota (token windows, MCP/web-search credits, reset times) in a pane",
+  "types": "./types/index.d.ts"
+}

@@ -1382,23 +1382,23 @@ perplexity:
   sonnet_model: "perplexity-medium"
   haiku_model: "perplexity-fast"
 
-# Local - copy of anthropic with the self-hosted models in the sonnet and haiku
-# slots (2026-12-15): sonnet = strata qwen3.8-flash (noizu.server :8080 tunnel),
-# haiku = zeno socrates-1 (192.168.68.59 :11435 tunnel); fable/opus stay Claude.
-# Tunnels: trl-infra tools/model-tunnels/model-tunnels.sh. The extended list is
-# shared with anthropic through the &anthropic-extended anchor; extended_extra
-# (merged after extended) adds jimmy/llama3.1-8b locally only — run-claude
-# auto-starts the chatjimmy wrapper's model server for it (requires_service).
+# Local - strata + zeno ONLY, no Anthropic (2026-12-24): fable/opus/sonnet =
+# strata qwen3.8-flash (noizu.server :8080 tunnel), haiku = zeno socrates-1
+# (Zeno :11435). Tunnels: trl-infra tools/model-tunnels/model-tunnels.sh.
+# Zero claude-* models anywhere in the profile => run-claude exports
+# ANTHROPIC_AUTH_TOKEN (gateway master key) at launch, so Claude Code counts
+# itself authenticated and never falls back to its OAuth /login prompt; every
+# request is master-key swapped through the front proxy to LiteLLM.
 local:
-  name: "Local (strata sonnet, zeno haiku)"
-  fable_model: "claude-fable-5-2"
-  opus_model: "claude-opus-5-6"
+  name: "Local (strata + zeno only)"
+  fable_model: "strata/qwen3.8-flash"
+  opus_model: "strata/qwen3.8-flash"
   sonnet_model: "strata/qwen3.8-flash"
   haiku_model: "zeno/socrates-1"
   env_passthrough: false
-  extended: *anthropic-extended
-  extended_extra:
-  - "jimmy/llama3.1-8b"
+  extended:
+  - "strata/qwen3.8-flash"
+  - "zeno/socrates-1"
 
 # Local Ollama / vLLM / LM Studio (was `local` until 2026-12-15)
 local-ollama:

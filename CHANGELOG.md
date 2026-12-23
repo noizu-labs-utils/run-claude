@@ -1,5 +1,8 @@
 # Changelog — utilities/agent/run-claude
 
+## 2026-12-24
+- **feat(profiles): `local` = strata + zeno only, no Anthropic; gateway auth token kills /login prompts** — `local` drops every `claude-*` model (fable/opus/sonnet = `strata/qwen3.8-flash`, haiku = `zeno/socrates-1`, `extended` = the two local models; the shared `&anthropic-extended` anchor and the `jimmy/llama3.1-8b` `extended_extra` are gone — re-add locally via `user.profiles.yaml` if wanted). New `agent_runner._profile_routes_anthropic()` scans fable/opus/sonnet/haiku slots + extended lists for `claude-*`; profiles routing none export `ANTHROPIC_AUTH_TOKEN` = gateway master key at launch, so Claude Code counts itself authenticated and never falls back to its OAuth /login prompt. Claude-routing profiles unchanged — the front proxy still passes the client's own OAuth to api.anthropic.com. Tests: local exports token with all-non-claude routing set; anthropic exports none.
+
 ## 2026-12-22
 - **fix(profiles): stop printing secret prefixes on hydration** — `[HYDRATE]` stderr lines echoed the first 20 chars of every `os.environ/*` value (the WHOLE value when ≤ 20 chars), i.e. API-key prefixes on every `enter`/`with`; now prints `<set, N chars>` only. Regression test asserts no prefix reaches stderr. #104 → stage (#105) → main (#106); back-merge (#107). Reinstalled locally; 103 `[HYDRATE]` lines verified value-free.
 - feat(mods): `mods/zusage` — `/zusage` shows z.ai quota (5-hour window, weekly window, MCP/web-search credits, reset times) in a pane, using the `zai-quota` util.

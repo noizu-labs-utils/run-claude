@@ -470,6 +470,51 @@ def test_anthropic_profile_pins_claude_slots(monkeypatch, tmp_path):
         clear_caches()
 
 
+def test_local_profile_is_strata_zeno_only_and_exports_auth_token(monkeypatch, tmp_path):
+    """`local` must carry zero claude-* models and authenticate via the gateway.
+
+    2026-12-24: no OAuth /login prompt — run-claude exports ANTHROPIC_AUTH_TOKEN
+    (master key) for profiles that route no claude-* model anywhere.
+    """
+    from run_claude.agent_runner import build_env_vars_anthropic
+    from run_claude.profiles import load_profile
+
+    _pin_builtin_profile_resolution(monkeypatch, tmp_path)
+    clear_caches()
+    try:
+        profile = load_profile("local")
+        assert profile is not None
+        routed = (
+            profile.meta.effective_fable_model(),
+            profile.meta.opus_model,
+            profile.meta.sonnet_model,
+            profile.meta.haiku_model,
+            *profile.meta.extended,
+            *profile.meta.extended_extra,
+        )
+        assert routed and all(m and not m.startswith("claude-") for m in routed)
+        env = build_env_vars_anthropic(profile, "http://127.0.0.1:4444", "sk-gw-master")
+        assert env["ANTHROPIC_AUTH_TOKEN"] == "sk-gw-master"
+    finally:
+        clear_caches()
+
+
+def test_anthropic_profile_keeps_oauth_no_auth_token(monkeypatch, tmp_path):
+    """claude-routing profiles stay credential-free (front proxy OAuth passthrough)."""
+    from run_claude.agent_runner import build_env_vars_anthropic
+    from run_claude.profiles import load_profile
+
+    _pin_builtin_profile_resolution(monkeypatch, tmp_path)
+    clear_caches()
+    try:
+        profile = load_profile("anthropic")
+        assert profile is not None
+        env = build_env_vars_anthropic(profile, "http://127.0.0.1:4444", "sk-gw-master")
+        assert "ANTHROPIC_AUTH_TOKEN" not in env
+    finally:
+        clear_caches()
+
+
 def test_env_passthrough_stays_off_otherwise(monkeypatch, tmp_path):
     from run_claude.profiles import load_profile
 
@@ -552,7 +597,7 @@ def test_hydrate_expands_nested_extra_headers(monkeypatch):
     assert out.litellm_params["drop_params"] is True
 
 
-def test_local_profile_is_anthropic_copy_with_selfhosted_sonnet_haiku(monkeypatch, tmp_path):
+def test_local_profile_is_strata_zeno_only_no_anthropic(monkeypatch, tmp_path):
     from run_claude.profiles import load_model_definitions, load_profile
 
     _pin_builtin_profile_resolution(monkeypatch, tmp_path)
@@ -561,13 +606,27 @@ def test_local_profile_is_anthropic_copy_with_selfhosted_sonnet_haiku(monkeypatc
         local = load_profile("local")
         anthropic = load_profile("anthropic")
         assert local is not None and anthropic is not None
-        # 2026-12-15: sonnet/haiku on the tunneled self-hosted models.
+        # 2026-12-24: strata + zeno ONLY — zero claude-* models anywhere.
+        assert local.meta.fable_model == "strata/qwen3.8-flash"
+        assert local.meta.opus_model == "strata/qwen3.8-flash"
         assert local.meta.sonnet_model == "strata/qwen3.8-flash"
         assert local.meta.haiku_model == "zeno/socrates-1"
-        assert local.meta.opus_model == anthropic.meta.opus_model
-        assert local.meta.fable_model == anthropic.meta.fable_model
-        # Extended list shared with anthropic via the YAML anchor.
-        assert list(local.meta.extended) == list(anthropic.meta.extended)
+        assert list(local.meta.extended) == [
+            "strata/qwen3.8-flash",
+            "zeno/socrates-1",
+        ]
+        assert local.meta.extended_extra == []
+        routed = (
+            local.meta.fable_model,
+            local.meta.opus_model,
+            local.meta.sonnet_model,
+            local.meta.haiku_model,
+            *local.meta.extended,
+            *local.meta.extended_extra,
+        )
+        assert all(not m.startswith("claude-") for m in routed)
+        # Deliberately divergent from anthropic (which stays claude-* everywhere).
+        assert local.meta.fable_model != anthropic.meta.fable_model
         models = load_model_definitions(force_reload=True, quiet=True)
         for name, port in (("strata/qwen3.8-flash", 8080), ("zeno/socrates-1", 11435)):
             params = models[name].litellm_params

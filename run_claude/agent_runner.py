@@ -54,7 +54,39 @@ def build_env_vars_anthropic(profile, proxy_url: str, api_key: str) -> dict[str,
                 if window:
                     env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] = str(window)
 
+    # Profiles with no claude-* model anywhere (slots + extended lists) never
+    # need Anthropic OAuth: every request they can send is master-key swapped
+    # by the front proxy on its way to LiteLLM. Export the gateway key as
+    # ANTHROPIC_AUTH_TOKEN so Claude Code counts itself authenticated instead
+    # of falling back to its OAuth /login prompt. Profiles that DO route
+    # claude-* stay credential-free here — the front proxy forwards the
+    # client's own OAuth to api.anthropic.com, where a master-key token would
+    # be rejected.
+    if api_key and not _profile_routes_anthropic(profile):
+        env["ANTHROPIC_AUTH_TOKEN"] = api_key
+
     return env
+
+
+def _profile_routes_anthropic(profile) -> bool:
+    """True if any model the profile can route is a real claude-* Anthropic ID.
+
+    Scans every tier slot (fable/opus/sonnet/haiku) plus the extended and
+    extended_extra lists — the full set of models the profile can put on the
+    wire that the front proxy would forward to api.anthropic.com (OAuth
+    passthrough) instead of LiteLLM.
+    """
+    from .front_proxy import ANTHROPIC_MODEL_PREFIXES
+    meta = profile.meta
+    candidates = (
+        meta.effective_fable_model(),
+        meta.opus_model,
+        meta.sonnet_model,
+        meta.haiku_model,
+        *meta.extended,
+        *meta.extended_extra,
+    )
+    return any(m and m.startswith(ANTHROPIC_MODEL_PREFIXES) for m in candidates)
 
 
 def _catalog_context_window(model_name: str) -> int | None:

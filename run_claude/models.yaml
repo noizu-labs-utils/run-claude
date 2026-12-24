@@ -8374,6 +8374,51 @@ model_list:
       input: [text]
       output: [text]
     supports_tools: true
+# Same server and model as above under a second name, for the `local` profile's
+# fable tier. Claude Code treats any model name set as the fable tier as a
+# credit-gated model, so sharing the name with sonnet/opus made interactive
+# sessions drop to haiku ("requires usage credits").
+- model_name: "strata/qwen3.8-flash-top"
+  litellm_params:
+    model: openai/qwen3.8-flash-next-iq3_s
+    api_base: http://localhost:8080/v1
+    api_key: os.environ/STRATA_API_KEY
+    drop_params: true
+    max_tokens: 16384
+    additional_drop_params: ["context_management", "thinking"]
+  metadata:
+    provider: local
+    description: "Strata qwen3.8-flash (iq3_s) on noizu.server via ssh tunnel (localhost:8080)"
+    strengths: "Free, private, no rate limits, 128k context"
+    weaknesses: "Requires the com.noizu.tunnel-8080 ssh tunnel and the strata server on noizu.server"
+
+    pricing:
+      text:
+        in: 0
+        out: 0
+        cached_in:
+      audio:
+        in:
+        out:
+      image:
+        in:
+        out:
+      source: free
+    limits:
+      max_input_tokens: 131072
+      max_output_tokens: 16384
+      max_thinking_tokens:
+    thinking:
+      supported:
+      levels:
+      default_level:
+    tokens_per_second:
+    notes: requires the ssh tunnel to noizu.server port 8080 and STRATA_API_KEY
+    context_window: 131072
+    modalities:
+      input: [text]
+      output: [text]
+    supports_tools: true
 # zeno: socrates-1 served OpenAI-compatible by the Zeno desktop app on this Mac
 # (127.0.0.1:11435). Same STRATA_API_KEY. Slow decode (~7.6 tok/s measured
 # 2026-12-15); OpenAI tool calls verified. Context window not published.

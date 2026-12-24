@@ -552,7 +552,10 @@ def test_hydrate_expands_nested_extra_headers(monkeypatch):
     assert out.litellm_params["drop_params"] is True
 
 
-def test_local_profile_is_anthropic_copy_with_selfhosted_sonnet_haiku(monkeypatch, tmp_path):
+def test_local_profile_is_free_only_strata_zeno(monkeypatch, tmp_path):
+    """local (2026-12-24): free options only — every tier on strata/zeno, no
+    Claude/Anthropic/groq anywhere, and nothing beyond the two models plus the
+    paid always-include entries the profile excludes."""
     from run_claude.profiles import load_model_definitions, load_profile
 
     _pin_builtin_profile_resolution(monkeypatch, tmp_path)
@@ -561,19 +564,50 @@ def test_local_profile_is_anthropic_copy_with_selfhosted_sonnet_haiku(monkeypatc
         local = load_profile("local")
         anthropic = load_profile("anthropic")
         assert local is not None and anthropic is not None
-        # 2026-12-15: sonnet/haiku on the tunneled self-hosted models.
-        assert local.meta.sonnet_model == "strata/qwen3.8-flash"
-        assert local.meta.haiku_model == "zeno/socrates-1"
-        assert local.meta.opus_model == anthropic.meta.opus_model
-        assert local.meta.fable_model == anthropic.meta.fable_model
-        # Extended list shared with anthropic via the YAML anchor.
-        assert list(local.meta.extended) == list(anthropic.meta.extended)
+        meta = local.meta
+        # Every tier on the two self-hosted models.
+        assert meta.sonnet_model == "strata/qwen3.8-flash"
+        assert meta.opus_model == "strata/qwen3.8-flash"
+        assert meta.effective_fable_model() == "strata/qwen3.8-flash"
+        assert meta.haiku_model == "zeno/socrates-1"
+        # No extended lists: nothing inherited from the anthropic anchor.
+        assert not meta.extended
+        assert not meta.extended_extra
+        # The paid global always-includes are excluded at the profile level.
+        for paid in ("ultra", "fast", "cheap"):
+            assert paid in meta.exclude_models
+        names = set(local.get_model_names())
+        assert names == {"strata/qwen3.8-flash", "zeno/socrates-1"}
+        # Belt and braces: no paid/Anthropic model id anywhere in the profile.
+        joined = " ".join(names)
+        for marker in ("claude", "anthropic/", "groq"):
+            assert marker not in joined
         models = load_model_definitions(force_reload=True, quiet=True)
         for name, port in (("strata/qwen3.8-flash", 8080), ("zeno/socrates-1", 11435)):
             params = models[name].litellm_params
             assert params["api_base"] == f"http://localhost:{port}/v1"
             # Key by reference only, never inlined.
             assert params["api_key"] == "os.environ/STRATA_API_KEY"
+    finally:
+        clear_caches()
+
+
+def test_exclude_models_drops_names_from_resolution(monkeypatch, tmp_path):
+    """exclude_models filters any resolved name (always-includes included)."""
+    from run_claude.profiles import load_profile
+
+    _pin_builtin_profile_resolution(monkeypatch, tmp_path)
+    clear_caches()
+    try:
+        local = load_profile("local")
+        assert local is not None
+        names = local.get_model_names()
+        for excluded in local.meta.exclude_models:
+            assert excluded not in names
+        # Other profiles keep the global always-includes.
+        anth = load_profile("anthropic")
+        assert anth is not None
+        assert "ultra" in anth.get_model_names()
     finally:
         clear_caches()
 

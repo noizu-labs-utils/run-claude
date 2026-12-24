@@ -326,13 +326,13 @@ def _hermetic_profile_loader(tmp_path, monkeypatch):
 
 
 class TestProfileWiring:
-    def test_local_gains_jimmy_anthropic_does_not(self, _hermetic_profile_loader):
+    def test_local_has_no_jimmy_anthropic_does_not_either(self, _hermetic_profile_loader):
         from run_claude.profiles import load_profile
 
         local = load_profile("local")
         assert local is not None
         local_names = [m.model_name for m in local.model_list]
-        assert "jimmy/llama3.1-8b" in local_names
+        assert "jimmy/llama3.1-8b" not in local_names
 
         anth = load_profile("anthropic")
         assert anth is not None
@@ -346,10 +346,11 @@ class TestProfileWiring:
         assert local.meta.haiku_model == "zeno/socrates-1"
 
     def test_jimmy_def_carries_requires_service_and_to_dict_drops_it(self, _hermetic_profile_loader):
-        from run_claude.profiles import load_profile
+        # jimmy left the local profile (2026-12-24 free-only); test the catalog def.
+        from run_claude.profiles import load_model_definitions
 
-        local = load_profile("local")
-        jimmy = next(m for m in local.model_list if m.model_name == "jimmy/llama3.1-8b")
+        models = load_model_definitions(force_reload=True, quiet=True)
+        jimmy = models["jimmy/llama3.1-8b"]
         block = jimmy.metadata.requires_service
         assert block and block["name"] == "jimmy"
         assert block["ready"]["tcp"] == "127.0.0.1:8788"

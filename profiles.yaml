@@ -1393,7 +1393,8 @@ perplexity:
 # remove it from exclude_models or add an extended list.
 local:
   name: "Local free-only (strata tiers, zeno haiku)"
-  fable_model: "strata/qwen3.8-flash"
+  # Must differ from sonnet/opus: see strata/qwen3.8-flash-top in models.yaml.
+  fable_model: "strata/qwen3.8-flash-top"
   opus_model: "strata/qwen3.8-flash"
   sonnet_model: "strata/qwen3.8-flash"
   haiku_model: "zeno/socrates-1"

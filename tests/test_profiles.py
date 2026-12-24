@@ -568,7 +568,10 @@ def test_local_profile_is_free_only_strata_zeno(monkeypatch, tmp_path):
         # Every tier on the two self-hosted models.
         assert meta.sonnet_model == "strata/qwen3.8-flash"
         assert meta.opus_model == "strata/qwen3.8-flash"
-        assert meta.effective_fable_model() == "strata/qwen3.8-flash"
+        # The fable tier needs its own name: Claude Code credit-gates whatever
+        # name that tier carries, which would block sonnet and opus as well.
+        assert meta.effective_fable_model() == "strata/qwen3.8-flash-top"
+        assert meta.effective_fable_model() not in (meta.sonnet_model, meta.opus_model, meta.haiku_model)
         assert meta.haiku_model == "zeno/socrates-1"
         # No extended lists: nothing inherited from the anthropic anchor.
         assert not meta.extended
@@ -577,13 +580,13 @@ def test_local_profile_is_free_only_strata_zeno(monkeypatch, tmp_path):
         for paid in ("ultra", "fast", "cheap"):
             assert paid in meta.exclude_models
         names = set(local.get_model_names())
-        assert names == {"strata/qwen3.8-flash", "zeno/socrates-1"}
+        assert names == {"strata/qwen3.8-flash", "strata/qwen3.8-flash-top", "zeno/socrates-1"}
         # Belt and braces: no paid/Anthropic model id anywhere in the profile.
         joined = " ".join(names)
         for marker in ("claude", "anthropic/", "groq"):
             assert marker not in joined
         models = load_model_definitions(force_reload=True, quiet=True)
-        for name, port in (("strata/qwen3.8-flash", 8080), ("zeno/socrates-1", 11435)):
+        for name, port in (("strata/qwen3.8-flash", 8080), ("strata/qwen3.8-flash-top", 8080), ("zeno/socrates-1", 11435)):
             params = models[name].litellm_params
             assert params["api_base"] == f"http://localhost:{port}/v1"
             # Key by reference only, never inlined.

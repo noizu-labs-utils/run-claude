@@ -594,6 +594,69 @@ def test_local_profile_is_free_only_with_placeholder_fable(monkeypatch, tmp_path
         clear_caches()
 
 
+# --- context window pinning (2026-12-25, local qwen3.8-flash smoothness) ---
+
+def test_local_profile_pins_catalog_context_window(monkeypatch, tmp_path, capsys):
+    """Claude Code guesses the window for catalog-unknown model IDs (200k or 1M
+    depending on ambient env), so auto-compact fires at arbitrary thresholds and
+    can thrash. run-claude must pin the catalog window on BOTH launch paths,
+    taking opus/sonnet first — the placeholder fable (no catalog entry) must not
+    hide the real tiers' window. Ambient user-pinned value always wins."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from run_claude import agent_runner
+    from run_claude.cli import main
+    from run_claude.profiles import ProfileMeta, load_profile
+
+    _pin_builtin_profile_resolution(monkeypatch, tmp_path)
+    clear_caches()
+    monkeypatch.delenv("CLAUDE_CODE_MAX_CONTEXT_TOKENS", raising=False)
+    try:
+        local = load_profile("local")
+        env = agent_runner.build_env_vars_anthropic(local, "http://127.0.0.1:4443", "k")
+        assert env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "131072"
+        # Placeholder-only profile: nothing real to pin, no export at all.
+        meta = ProfileMeta(name="p", opus_model=None, sonnet_model=None,
+                           haiku_model=None, fable_model="placeholder/fable-unused")
+        env = agent_runner.build_env_vars_anthropic(
+            SimpleNamespace(meta=meta), "u", "k")
+        assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in env
+        # User-pinned ambient value wins by inheritance: agent_runner launches on
+        # os.environ.copy(), so the delta dict must simply NOT clobber it.
+        monkeypatch.setenv("CLAUDE_CODE_MAX_CONTEXT_TOKENS", "200000")
+        env = agent_runner.build_env_vars_anthropic(local, "http://127.0.0.1:4443", "k")
+        assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in env
+        # cmd_env with ambient pin set must not print a clobbering export either.
+        with patch("sys.argv", ["run-claude", "env", "local"]):
+            assert main() == 0
+        assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in capsys.readouterr().out
+        # cmd_env (direnv/interactive path) exports the catalog window.
+        monkeypatch.delenv("CLAUDE_CODE_MAX_CONTEXT_TOKENS", raising=False)
+        with patch("sys.argv", ["run-claude", "env", "local"]):
+            assert main() == 0
+        assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS=131072" in capsys.readouterr().out
+        # Scope guard: profiles without `context_window` behave exactly as
+        # develop 051aa00 — the env path exports nothing new, and the agent
+        # path keeps the fable-slot window value (not the opus/sonnet one).
+        from run_claude.agent_runner import _catalog_context_window
+        for pname in ("zai-pro", "anthropic"):
+            p = load_profile(pname)
+            env = agent_runner.build_env_vars_anthropic(p, "http://127.0.0.1:4443", "k")
+            expected = None
+            if not p.meta.env_passthrough:
+                expected = _catalog_context_window(p.meta.effective_fable_model())
+            if expected:
+                assert env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == str(expected)
+            else:
+                assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in env
+            with patch("sys.argv", ["run-claude", "env", pname]):
+                assert main() == 0
+            assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in capsys.readouterr().out
+    finally:
+        clear_caches()
+
+
 # --- zai-alt lane retired 2026-12-16 (second z.ai subscription out of credit) ---
 
 RETIRED_ALT_PROFILES = ("zai-alt", "zai-alt-x", "zai-pro-alt", "zai4-alt")

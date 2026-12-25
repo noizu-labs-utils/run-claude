@@ -297,6 +297,124 @@ def _redact_for_logging(value: Any) -> Any:
     return value
 
 
+def _collect_secret_values(value: Any) -> list[str]:
+    """Literal secret VALUES found under sensitive keys (for echo scrubbing).
+
+    Only strings of length >= 8 are collected — real credentials are long, and
+    the guard avoids mangling short non-secrets that share a key name.
+    """
+    found: list[str] = []
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if (isinstance(key, str) and _is_sensitive_log_key(key)
+                    and isinstance(item, str) and len(item) >= 8):
+                found.append(item)
+            else:
+                found.extend(_collect_secret_values(item))
+    elif isinstance(value, list):
+        for item in value:
+            found.extend(_collect_secret_values(item))
+    return found
+
+
+def _scrub_secrets(text: str, secrets: list[str]) -> str:
+    """Replace known literal secret values in free text (error bodies, echoes)."""
+    for secret in secrets:
+        if secret:
+            text = text.replace(secret, "<redacted>")
+    return text
+
+
+# Literal secret values seen this process (model definitions, master key) so
+# free-text echoes can be scrubbed by VALUE, not just by key name.
+_KNOWN_SECRET_VALUES: set[str] = set()
+
+_ENV_SECRET_MARKERS = ("KEY", "TOKEN", "SECRET", "PASSWORD")
+
+
+# Field names whose values are never secrets (model ids, endpoints) — kept out
+# of the value registry so debug echoes stay readable.
+_PLAIN_MODEL_FIELDS = {
+    "model", "model_name", "api_base", "base_url", "api_url",
+    "custom_llm_provider", "provider",
+}
+
+
+def _register_secret_values(value: Any) -> None:
+    """Remember literal credential values carried by a (hydrated) model
+    definition: strings under sensitive keys (>=8 chars) and, for other field
+    names, long unlabelled strings (>=16 chars) — model ids and endpoint fields
+    are excluded so echoes keep naming models and endpoints."""
+    found: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, item in node.items():
+                if isinstance(key, str) and _is_sensitive_log_key(key):
+                    if isinstance(item, str) and len(item) >= 8:
+                        found.append(item)
+                else:
+                    if (isinstance(key, str) and key.lower() not in _PLAIN_MODEL_FIELDS
+                            and isinstance(item, str) and len(item) >= 16):
+                        found.append(item)
+                    walk(item)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(value)
+    _KNOWN_SECRET_VALUES.update(found)
+
+
+def _env_secret_values() -> list[str]:
+    """Values of env vars whose names contain KEY/TOKEN/SECRET/PASSWORD as a
+    whole underscore-separated word (>=16 chars) — MONKEY_BUSINESS stays clean."""
+    return [
+        value for name, value in os.environ.items()
+        if any(marker in name.upper().split("_") for marker in _ENV_SECRET_MARKERS)
+        and isinstance(value, str) and len(value) >= 16
+    ]
+
+
+def _echo_scrub_list(extra: list[str] | None = None) -> list[str]:
+    """Every secret value we know of, deduplicated: registered model-definition
+    and named-key secrets, the master key (config file included, so no caller
+    has to remember it), KEY/TOKEN/SECRET/PASSWORD env vars, plus per-call extras."""
+    values = set(_KNOWN_SECRET_VALUES)
+    values.update(_env_secret_values())
+    values.add(get_master_key())
+    if extra:
+        values.update(extra)
+    return [value for value in values if value]
+
+
+def _debug_dump(payload: Any, sort_keys: bool = False) -> str:
+    """Serialize a debug payload (yaml when available, else json) and scrub
+    known literal secret values from the final string — key-name redaction
+    alone misses secrets echoed under other keys or inside message text."""
+    if yaml is not None:
+        text = yaml.dump(payload, default_flow_style=False, sort_keys=sort_keys)
+    else:
+        text = json.dumps(payload, indent=2)
+    return _scrub_secrets(text, _echo_scrub_list())
+
+
+def _log_model_defs_yaml(model_defs: list[dict[str, Any]]) -> None:
+    """Dump model definitions to stderr with secret fields redacted.
+
+    Registers each definition's literal secrets BEFORE printing, so the very
+    first dump already scrubs by value — including keys echoed under
+    non-sensitive field names.
+    """
+    if model_defs and yaml is not None:
+        for model_def in model_defs:
+            _register_secret_values(_hydrate_model_dict(model_def))
+        print(f"[MODELS_YAML_LIST]", file=sys.stderr)
+        for i, model_def in enumerate(model_defs):
+            print(f"--- Model {i + 1} ---", file=sys.stderr)
+            print(_debug_dump(_redact_for_logging(model_def)), file=sys.stderr)
+
+
 def get_proxy_url() -> str:
     """Get proxy URL from environment or default.
 
@@ -1379,7 +1497,7 @@ def list_models() -> list[dict[str, Any]]:
 
         # Log API error for non-200 responses
         print(f"[LIST_MODELS_ERROR] Failed to retrieve models (HTTP {resp.status_code})", file=sys.stderr)
-        print(f"[API_RESPONSE] {resp.text}", file=sys.stderr)
+        print(f"[API_RESPONSE] {_scrub_secrets(resp.text, _echo_scrub_list())}", file=sys.stderr)
     except Exception as e:
         print(f"[LIST_MODELS_ERROR] Exception: {type(e).__name__}: {e}", file=sys.stderr)
 
@@ -1419,6 +1537,12 @@ def add_model(model_def: dict[str, Any], debug: bool = False) -> bool:
 
     # Hydrate the model definition before logging
     hydrated_model_def = _hydrate_model_dict(model_def)
+    # Remember the literal secret values this model carries (nested included)
+    # and scrub echoes by value: model-def secrets, the master key and
+    # KEY/TOKEN/SECRET/PASSWORD env vars are all collected centrally.
+    # LiteLLM error bodies repeat the request params.
+    _register_secret_values(hydrated_model_def)
+    echo_secrets = _echo_scrub_list()
 
     print(f"[ATTEMPT] Creating model '{model_name}'", file=sys.stderr)
     print("[MASTER_KEY] Using master key: <redacted>", file=sys.stderr)
@@ -1427,7 +1551,7 @@ def add_model(model_def: dict[str, Any], debug: bool = False) -> bool:
         # Always log YAML representation of hydrated model
         if yaml is not None:
             print(f"[MODEL_DEF_YAML]", file=sys.stderr)
-            print(yaml.dump(_redact_for_logging(hydrated_model_def), default_flow_style=False), file=sys.stderr)
+            print(_debug_dump(_redact_for_logging(hydrated_model_def)), file=sys.stderr)
 
         if debug:
             request_payload = {
@@ -1440,10 +1564,7 @@ def add_model(model_def: dict[str, Any], debug: bool = False) -> bool:
                 "body": _redact_for_logging(hydrated_model_def),
             }
             print(f"[REQUEST_PAYLOAD]", file=sys.stderr)
-            if yaml is not None:
-                print(yaml.dump(request_payload, default_flow_style=False, sort_keys=False), file=sys.stderr)
-            else:
-                print(json.dumps(request_payload, indent=2), file=sys.stderr)
+            print(_debug_dump(request_payload, sort_keys=True), file=sys.stderr)
 
         resp = httpx.post(
             f"{url}/model/new",
@@ -1458,43 +1579,37 @@ def add_model(model_def: dict[str, Any], debug: bool = False) -> bool:
         if resp.status_code in (200, 201):
             print(f"[SUCCESS] Model '{model_name}' created (HTTP {resp.status_code})", file=sys.stderr)
             if debug:
+                try:
+                    response_body: Any = _redact_for_logging(resp.json())
+                except Exception:
+                    response_body = _scrub_secrets(resp.text, echo_secrets)
                 response_payload = {
                     "url": url,
                     "status_code": resp.status_code,
-                    "headers": dict(resp.headers),
-                    "body": None,
+                    "headers": _redact_for_logging(dict(resp.headers)),
+                    "body": response_body,
                 }
-                try:
-                    response_payload["body"] = resp.json()
-                except:
-                    response_payload["body"] = resp.text
 
                 print(f"[RESPONSE_PAYLOAD]", file=sys.stderr)
-                if yaml is not None:
-                    print(yaml.dump(response_payload, default_flow_style=False, sort_keys=False), file=sys.stderr)
-                else:
-                    print(json.dumps(response_payload, indent=2), file=sys.stderr)
+                print(_debug_dump(response_payload, sort_keys=True), file=sys.stderr)
             return True
 
         # Failure case - always log response
         print(f"[FAILED] Model '{model_name}' creation failed (HTTP {resp.status_code})", file=sys.stderr)
-        print(f"[API_RESPONSE] {resp.text}", file=sys.stderr)
+        print(f"[API_RESPONSE] {_scrub_secrets(resp.text, echo_secrets)}", file=sys.stderr)
         if debug:
+            try:
+                response_body: Any = _redact_for_logging(resp.json())
+            except Exception:
+                response_body = _scrub_secrets(resp.text, echo_secrets)
             response_payload = {
                 "status_code": resp.status_code,
-                "headers": dict(resp.headers),
-                "body": None,
+                "headers": _redact_for_logging(dict(resp.headers)),
+                "body": response_body,
             }
-            try:
-                response_payload["body"] = resp.json()
-            except:
-                response_payload["body"] = resp.text
 
             print(f"[RESPONSE_PAYLOAD]", file=sys.stderr)
-            if yaml is not None:
-                print(yaml.dump(response_payload, default_flow_style=False, sort_keys=False), file=sys.stderr)
-            else:
-                print(json.dumps(response_payload, indent=2), file=sys.stderr)
+            print(_debug_dump(response_payload, sort_keys=True), file=sys.stderr)
         return False
 
     except Exception as e:
@@ -1535,7 +1650,9 @@ def list_named_keys() -> dict[str, Any]:
     resp = _admin_request("GET", "/keys")
     _raise_if_keys_unsupported(resp)
     if resp.status_code != 200:
-        raise RuntimeError(f"GET /keys failed (HTTP {resp.status_code}): {resp.text}")
+        raise RuntimeError(
+            f"GET /keys failed (HTTP {resp.status_code}): "
+            f"{_scrub_secrets(resp.text, _echo_scrub_list())}")
     return resp.json()
 
 
@@ -1546,10 +1663,14 @@ def upsert_named_key(name: str, *, env: str | None = None, api_key: str | None =
         body["env"] = env
     if api_key:
         body["api_key"] = api_key
+        # Register the per-call key centrally so every later echo scrubs it.
+        _register_secret_values({"api_key": api_key})
     resp = _admin_request("POST", "/keys", body)
     _raise_if_keys_unsupported(resp)
     if resp.status_code != 200:
-        raise RuntimeError(f"POST /keys failed (HTTP {resp.status_code}): {resp.text}")
+        raise RuntimeError(
+            f"POST /keys failed (HTTP {resp.status_code}): "
+            f"{_scrub_secrets(resp.text, _echo_scrub_list())}")
     return resp.json()
 
 
@@ -1560,7 +1681,9 @@ def delete_named_key(name: str) -> dict[str, Any]:
     if resp.status_code == 404:
         raise RuntimeError(f"Named key not found: {name}")
     if resp.status_code != 200:
-        raise RuntimeError(f"POST /keys/delete failed (HTTP {resp.status_code}): {resp.text}")
+        raise RuntimeError(
+            f"POST /keys/delete failed (HTTP {resp.status_code}): "
+            f"{_scrub_secrets(resp.text, _echo_scrub_list())}")
     return resp.json()
 
 
@@ -1585,7 +1708,9 @@ def switch_named_key(
     resp = _admin_request("POST", "/keys/switch", body)
     _raise_if_keys_unsupported(resp)
     if resp.status_code != 200:
-        raise RuntimeError(f"POST /keys/switch failed (HTTP {resp.status_code}): {resp.text}")
+        raise RuntimeError(
+            f"POST /keys/switch failed (HTTP {resp.status_code}): "
+            f"{_scrub_secrets(resp.text, _echo_scrub_list())}")
     payload = resp.json()
     if persist:
         bound = canonical_key_name(key)
@@ -1698,7 +1823,7 @@ def delete_model(model_id: str) -> bool:
 
         # Failure case
         print(f"[FAILED] Model '{model_id}' deletion failed (HTTP {resp.status_code})", file=sys.stderr)
-        print(f"[API_RESPONSE] {resp.text}", file=sys.stderr)
+        print(f"[API_RESPONSE] {_scrub_secrets(resp.text, _echo_scrub_list())}", file=sys.stderr)
         return False
 
     except Exception as e:
@@ -1767,12 +1892,11 @@ def ensure_models(model_defs: list[dict[str, Any]], debug: bool = False, wait_fo
     inject_secrets_into_env()
     ensure_named_keys(debug=debug)
 
-    # Log all model definitions in YAML format
-    if model_defs and yaml is not None:
-        print(f"[MODELS_YAML_LIST]", file=sys.stderr)
-        for i, model_def in enumerate(model_defs):
-            print(f"--- Model {i + 1} ---", file=sys.stderr)
-            print(yaml.dump(model_def, default_flow_style=False), file=sys.stderr)
+    # Log all model definitions in YAML format. Registration of their literal
+    # secrets happens inside _log_model_defs_yaml, BEFORE the first dump, so
+    # the first print already scrubs by value (including defs that later skip
+    # add_model because they are already registered).
+    _log_model_defs_yaml(model_defs)
 
     # If wait_for_recovery enabled, wait for proxy to become healthy
     if wait_for_recovery:

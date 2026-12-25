@@ -53,6 +53,14 @@ def build_env_vars_anthropic(profile, proxy_url: str, api_key: str) -> dict[str,
                 window = _catalog_context_window(fable_model)
                 if window:
                     env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] = str(window)
+        # Opt-in per-profile pin (2026-12-25): a profile may declare
+        # `context_window` in profiles.yaml so Claude Code does not guess
+        # 200k/1M for a catalog-unknown main-tier id (local/strata). Profiles
+        # without the field behave exactly as before.
+        if not os.environ.get("CLAUDE_CODE_MAX_CONTEXT_TOKENS"):
+            window = getattr(profile.meta, "context_window", None)
+            if window:
+                env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] = str(int(window))
 
     return env
 

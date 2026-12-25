@@ -646,6 +646,16 @@ def cmd_env(args: argparse.Namespace) -> int:
         fable_model = profile.meta.effective_fable_model()
         if fable_model:
             env_vars["ANTHROPIC_DEFAULT_FABLE_MODEL"] = fable_model
+        # Opt-in per-profile pin: a profile declaring `context_window`
+        # (profiles.yaml) exports CLAUDE_CODE_MAX_CONTEXT_TOKENS so Claude Code
+        # does not guess 200k/1M for a catalog-unknown main-tier id. Ambient
+        # user-pinned value wins; profiles without the field export nothing.
+        # Env-vs-launch asymmetry is intentional: only local declares the
+        # field, so other profiles stay byte-identical to develop here.
+        if not os.environ.get("CLAUDE_CODE_MAX_CONTEXT_TOKENS"):
+            window = getattr(profile.meta, "context_window", None)
+            if window:
+                env_vars["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] = str(int(window))
 
     # Output
     for key, value in env_vars.items():

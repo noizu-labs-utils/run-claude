@@ -1404,6 +1404,10 @@ local:
   sonnet_model: "strata/qwen3.8-flash"
   haiku_model: "zeno/socrates-1"
   env_passthrough: false
+  # Exported as CLAUDE_CODE_MAX_CONTEXT_TOKENS (agent_runner + env paths):
+  # Claude Code cannot know strata/qwen3.8-flash's window from its id and
+  # guesses 200k/1M, firing auto-compact at arbitrary thresholds.
+  context_window: 131072
   exclude_models:
   - "ultra"
   - "fast"

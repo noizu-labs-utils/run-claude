@@ -82,3 +82,56 @@ def test_redact_url_credentials_keeps_host_and_user():
 
     assert redacted == "postgresql://postgres:<redacted>@localhost:5433/postgres?sslmode=disable"
     assert "secret-password" not in redacted
+
+
+# --- secret-leak redaction (2026-12-25): model dumps + error echoes ---
+
+FAKE_MODEL_KEY = "sk-fake-STRATA-0123456789abcdef"
+FAKE_MASTER_KEY = "sk-fake-MASTER-key-00000000"
+
+
+def _fake_model_def():
+    return {
+        "model_name": "test/fake-model",
+        "litellm_params": {
+            "model": "openai/fake-model",
+            "api_base": "http://127.0.0.1:9999/v1",
+            "api_key": FAKE_MODEL_KEY,
+        },
+    }
+
+
+def test_models_yaml_list_redacts_api_key(capsys):
+    proxy._log_model_defs_yaml([_fake_model_def()])
+    captured = capsys.readouterr()
+    output = captured.out + captured.err
+    assert "[MODELS_YAML_LIST]" in output
+    assert "<redacted>" in output
+    assert FAKE_MODEL_KEY not in output
+
+
+def test_collect_secret_values_and_scrub():
+    values = proxy._collect_secret_values(_fake_model_def())
+    assert values == [FAKE_MODEL_KEY]
+    text = f"boom near {FAKE_MODEL_KEY} (trailing)"
+    scrubbed = proxy._scrub_secrets(text, values)
+    assert FAKE_MODEL_KEY not in scrubbed and "<redacted>" in scrubbed
+    # Short strings under sensitive keys are never collected (no false hits).
+    assert proxy._collect_secret_values({"api_key": "short"}) == []
+
+
+def test_add_model_failure_does_not_echo_api_key(monkeypatch, capsys):
+    echo = f'{{"error": "LiteLLM rejected: invalid litellm_params {FAKE_MODEL_KEY}"}}'
+    resp = Mock(status_code=400, text=echo)
+    resp.json.side_effect = ValueError("not json")
+    monkeypatch.setattr(proxy, "httpx", Mock(post=Mock(return_value=resp)))
+    monkeypatch.setattr(proxy, "get_proxy_url", lambda: "http://127.0.0.1:4444")
+    monkeypatch.setattr(proxy, "get_master_key", lambda: FAKE_MASTER_KEY)
+
+    assert proxy.add_model(_fake_model_def(), debug=True) is False
+
+    captured = capsys.readouterr()
+    output = captured.out + captured.err
+    assert FAKE_MODEL_KEY not in output
+    assert FAKE_MASTER_KEY not in output
+    assert "<redacted>" in output

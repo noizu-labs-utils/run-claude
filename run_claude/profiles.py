@@ -395,6 +395,10 @@ class ProfileMeta:
     # list (&anthropic-extended) without mutating it for other profiles that
     # reference the same anchor. Merged in resolve_profile_models().
     extended_extra: list[str] = field(default_factory=list)
+    # Per-profile blocklist: names dropped from the resolved model_list. Lets a
+    # profile exclude ALWAYS_INCLUDE_MODELS (ultra/fast/cheap) or any extended
+    # entry without changing the global default for other profiles.
+    exclude_models: list[str] = field(default_factory=list)
     # Endpoint-only override: suppress the ANTHROPIC_DEFAULT_*_MODEL exports so
     # Claude Code keeps its own default model selection.
     env_passthrough: bool = False
@@ -407,6 +411,9 @@ class ProfileMeta:
         extended_extra = data.get("extended_extra", [])
         if extended_extra is None:
             extended_extra = []
+        exclude_models = data.get("exclude_models", [])
+        if exclude_models is None:
+            exclude_models = []
         return cls(
             name=data.get("name", ""),
             opus_model=data.get("opus_model", ""),
@@ -415,6 +422,7 @@ class ProfileMeta:
             fable_model=data.get("fable_model") or "",
             extended=extended,
             extended_extra=extended_extra,
+            exclude_models=[m for m in exclude_models if isinstance(m, str)],
             env_passthrough=_coerce_bool(data.get("env_passthrough"), False),
         )
 
@@ -690,6 +698,9 @@ def resolve_profile_models(profile: Profile, debug: bool = False) -> list[ModelD
     model_names.extend(ALWAYS_INCLUDE_MODELS)
 
     for name in model_names:
+        if name and name in profile.meta.exclude_models:
+            print(f"[MODEL_EXCLUDED] '{name}' (profile exclude_models)", file=sys.stderr)
+            continue
         if name and name not in seen:
             seen.add(name)
             if name in models:

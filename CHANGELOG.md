@@ -1,5 +1,8 @@
 # Changelog — utilities/agent/run-claude
 
+## 2026-12-25
+- **fix(profiles): local profile free-only with placeholder fable tier** — Claude Code dropped the local fable slot to haiku with a usage-credits error because its id equalled the sonnet/opus id; local now uses env-only `placeholder/fable-unused` (no model definition, never routed) and blocklists paid/metered extras (`ultra`, `fast`, `cheap`, `jimmy/llama3.1-8b`) via the new per-profile `exclude_models` list. Also ports the installed wheel's unpushed `strata/qwen3.8-flash-top` alias. Local-profile tests rewritten. #109. Live gateway refreshed hot (no restart); listener pid unchanged, readiness 200.
+
 ## 2026-12-22
 - **fix(profiles): stop printing secret prefixes on hydration** — `[HYDRATE]` stderr lines echoed the first 20 chars of every `os.environ/*` value (the WHOLE value when ≤ 20 chars), i.e. API-key prefixes on every `enter`/`with`; now prints `<set, N chars>` only. Regression test asserts no prefix reaches stderr. #104 → stage (#105) → main (#106); back-merge (#107). Reinstalled locally; 103 `[HYDRATE]` lines verified value-free.
 - feat(mods): `mods/zusage` — `/zusage` shows z.ai quota (5-hour window, weekly window, MCP/web-search credits, reset times) in a pane, using the `zai-quota` util.

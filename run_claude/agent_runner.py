@@ -46,13 +46,14 @@ def build_env_vars_anthropic(profile, proxy_url: str, api_key: str) -> dict[str,
         fable_model = profile.meta.effective_fable_model()
         if fable_model:
             env["ANTHROPIC_DEFAULT_FABLE_MODEL"] = fable_model
-            # Claude Code assumes a 200k window for catalog-unknown model IDs; the
-            # run-claude catalog knows the real one, so pass it through unless the
-            # user already pinned it.
-            if not os.environ.get("CLAUDE_CODE_MAX_CONTEXT_TOKENS"):
-                window = _catalog_context_window(fable_model)
-                if window:
-                    env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] = str(window)
+        # Claude Code guesses the context window for catalog-unknown model IDs
+        # (200k or 1M depending on ambient env), so auto-compact fires at an
+        # arbitrary threshold. The catalog knows the real one; pin the first
+        # pinned tier's window unless the user already pinned it.
+        if not os.environ.get("CLAUDE_CODE_MAX_CONTEXT_TOKENS"):
+            window = _profile_context_window(profile)
+            if window:
+                env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] = str(window)
 
     return env
 
@@ -66,6 +67,26 @@ def _catalog_context_window(model_name: str) -> int | None:
             return model_def.metadata.context_window
     except Exception:
         pass
+    return None
+
+
+def _profile_context_window(profile) -> int | None:
+    """Context window of the first pinned tier model the catalog knows.
+
+    Main working tiers first (opus, sonnet, haiku), fable last — a placeholder
+    fable id (local profile) has no catalog entry and must not hide the real
+    tiers' window.
+    """
+    for name in (
+        profile.meta.opus_model,
+        profile.meta.sonnet_model,
+        profile.meta.haiku_model,
+        profile.meta.effective_fable_model(),
+    ):
+        if name:
+            window = _catalog_context_window(name)
+            if window:
+                return window
     return None
 
 

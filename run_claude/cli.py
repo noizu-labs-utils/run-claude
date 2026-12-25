@@ -646,6 +646,14 @@ def cmd_env(args: argparse.Namespace) -> int:
         fable_model = profile.meta.effective_fable_model()
         if fable_model:
             env_vars["ANTHROPIC_DEFAULT_FABLE_MODEL"] = fable_model
+        # Pin Claude Code's auto-compact window to the catalog's real value —
+        # CC guesses 200k/1M for catalog-unknown model IDs, which made sessions
+        # compact at arbitrary thresholds. User-pinned ambient value wins.
+        if not os.environ.get("CLAUDE_CODE_MAX_CONTEXT_TOKENS"):
+            from .agent_runner import _profile_context_window
+            window = _profile_context_window(profile)
+            if window:
+                env_vars["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] = str(window)
 
     # Output
     for key, value in env_vars.items():

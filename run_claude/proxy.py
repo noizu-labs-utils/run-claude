@@ -332,26 +332,57 @@ _KNOWN_SECRET_VALUES: set[str] = set()
 _ENV_SECRET_MARKERS = ("KEY", "TOKEN", "SECRET", "PASSWORD")
 
 
+# Field names whose values are never secrets (model ids, endpoints) — kept out
+# of the value registry so debug echoes stay readable.
+_PLAIN_MODEL_FIELDS = {
+    "model", "model_name", "api_base", "base_url", "api_url",
+    "custom_llm_provider", "provider",
+}
+
+
 def _register_secret_values(value: Any) -> None:
-    """Remember literal secret values carried by a (hydrated) model definition."""
-    for secret in _collect_secret_values(value):
-        _KNOWN_SECRET_VALUES.add(secret)
+    """Remember literal credential values carried by a (hydrated) model
+    definition: strings under sensitive keys (>=8 chars) and, for other field
+    names, long unlabelled strings (>=16 chars) — model ids and endpoint fields
+    are excluded so echoes keep naming models and endpoints."""
+    found: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, item in node.items():
+                if isinstance(key, str) and _is_sensitive_log_key(key):
+                    if isinstance(item, str) and len(item) >= 8:
+                        found.append(item)
+                else:
+                    if (isinstance(key, str) and key.lower() not in _PLAIN_MODEL_FIELDS
+                            and isinstance(item, str) and len(item) >= 16):
+                        found.append(item)
+                    walk(item)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(value)
+    _KNOWN_SECRET_VALUES.update(found)
 
 
 def _env_secret_values() -> list[str]:
-    """Values of env vars whose names mention KEY/TOKEN/SECRET/PASSWORD (>=16 chars)."""
+    """Values of env vars whose names contain KEY/TOKEN/SECRET/PASSWORD as a
+    whole underscore-separated word (>=16 chars) — MONKEY_BUSINESS stays clean."""
     return [
         value for name, value in os.environ.items()
-        if any(marker in name.upper() for marker in _ENV_SECRET_MARKERS)
+        if any(marker in name.upper().split("_") for marker in _ENV_SECRET_MARKERS)
         and isinstance(value, str) and len(value) >= 16
     ]
 
 
 def _echo_scrub_list(extra: list[str] | None = None) -> list[str]:
     """Every secret value we know of, deduplicated: registered model-definition
-    secrets, KEY/TOKEN/SECRET/PASSWORD env vars, plus per-call extras."""
+    and named-key secrets, the master key (config file included, so no caller
+    has to remember it), KEY/TOKEN/SECRET/PASSWORD env vars, plus per-call extras."""
     values = set(_KNOWN_SECRET_VALUES)
     values.update(_env_secret_values())
+    values.add(get_master_key())
     if extra:
         values.update(extra)
     return [value for value in values if value]
@@ -369,8 +400,15 @@ def _debug_dump(payload: Any, sort_keys: bool = False) -> str:
 
 
 def _log_model_defs_yaml(model_defs: list[dict[str, Any]]) -> None:
-    """Dump model definitions to stderr with secret fields redacted."""
+    """Dump model definitions to stderr with secret fields redacted.
+
+    Registers each definition's literal secrets BEFORE printing, so the very
+    first dump already scrubs by value — including keys echoed under
+    non-sensitive field names.
+    """
     if model_defs and yaml is not None:
+        for model_def in model_defs:
+            _register_secret_values(_hydrate_model_dict(model_def))
         print(f"[MODELS_YAML_LIST]", file=sys.stderr)
         for i, model_def in enumerate(model_defs):
             print(f"--- Model {i + 1} ---", file=sys.stderr)
@@ -1500,10 +1538,11 @@ def add_model(model_def: dict[str, Any], debug: bool = False) -> bool:
     # Hydrate the model definition before logging
     hydrated_model_def = _hydrate_model_dict(model_def)
     # Remember the literal secret values this model carries (nested included)
-    # and scrub echoes by value: model-def secrets, KEY/TOKEN/SECRET/PASSWORD
-    # env vars and the master key. LiteLLM error bodies repeat request params.
+    # and scrub echoes by value: model-def secrets, the master key and
+    # KEY/TOKEN/SECRET/PASSWORD env vars are all collected centrally.
+    # LiteLLM error bodies repeat the request params.
     _register_secret_values(hydrated_model_def)
-    echo_secrets = _echo_scrub_list([master_key])
+    echo_secrets = _echo_scrub_list()
 
     print(f"[ATTEMPT] Creating model '{model_name}'", file=sys.stderr)
     print("[MASTER_KEY] Using master key: <redacted>", file=sys.stderr)
@@ -1624,12 +1663,14 @@ def upsert_named_key(name: str, *, env: str | None = None, api_key: str | None =
         body["env"] = env
     if api_key:
         body["api_key"] = api_key
+        # Register the per-call key centrally so every later echo scrubs it.
+        _register_secret_values({"api_key": api_key})
     resp = _admin_request("POST", "/keys", body)
     _raise_if_keys_unsupported(resp)
     if resp.status_code != 200:
         raise RuntimeError(
             f"POST /keys failed (HTTP {resp.status_code}): "
-            f"{_scrub_secrets(resp.text, _echo_scrub_list([api_key or '']))}")
+            f"{_scrub_secrets(resp.text, _echo_scrub_list())}")
     return resp.json()
 
 
@@ -1851,14 +1892,11 @@ def ensure_models(model_defs: list[dict[str, Any]], debug: bool = False, wait_fo
     inject_secrets_into_env()
     ensure_named_keys(debug=debug)
 
-    # Log all model definitions in YAML format
+    # Log all model definitions in YAML format. Registration of their literal
+    # secrets happens inside _log_model_defs_yaml, BEFORE the first dump, so
+    # the first print already scrubs by value (including defs that later skip
+    # add_model because they are already registered).
     _log_model_defs_yaml(model_defs)
-
-    # Remember the literal secret values every resolved definition carries
-    # (hydrated, nested included) so later free-text echoes scrub by value —
-    # including defs that skip add_model because they are already registered.
-    for model_def in model_defs:
-        _register_secret_values(_hydrate_model_dict(model_def))
 
     # If wait_for_recovery enabled, wait for proxy to become healthy
     if wait_for_recovery:

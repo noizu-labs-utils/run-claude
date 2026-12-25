@@ -7,6 +7,8 @@ import logging
 from pathlib import Path
 from unittest.mock import Mock
 
+import pytest
+
 from run_claude import proxy
 
 
@@ -148,10 +150,38 @@ def test_env_secret_values_collects_key_named_vars(monkeypatch):
     monkeypatch.setenv("RC_TEST_API_KEY", HEX_KEY)
     monkeypatch.setenv("RC_TEST_SHORT_KEY", "short")   # <16 chars: never collected
     monkeypatch.setenv("RC_TEST_PLAINVAR", HEX_KEY)    # no KEY/TOKEN/... marker: skipped
+    monkeypatch.setenv("RC_MONKEY_BUSINESS", HEX_KEY)  # KEY must be a whole word: skipped
     values = proxy._env_secret_values()
     assert HEX_KEY in values
     assert "short" not in values
     assert values.count(HEX_KEY) == 1
+
+
+def test_master_key_from_config_file_only_is_scrubbed(monkeypatch):
+    CONFIG_ONLY_KEY = "f00ba4c0ffee1234567890abcdef4242"
+    monkeypatch.delenv("LITELLM_MASTER_KEY", raising=False)
+    monkeypatch.setattr(proxy, "get_master_key", lambda: CONFIG_ONLY_KEY)  # config file only
+    monkeypatch.setattr(proxy, "_KNOWN_SECRET_VALUES", set())
+    resp = Mock(status_code=500, text=f'{{"error": "boom {CONFIG_ONLY_KEY}"}}')
+    monkeypatch.setattr(proxy, "_admin_request", lambda *a, **k: resp)
+
+    with pytest.raises(RuntimeError) as exc:
+        proxy.list_named_keys()
+
+    assert CONFIG_ONLY_KEY not in str(exc.value)
+    assert "<redacted>" in str(exc.value)
+
+
+def test_first_model_dump_scrubs_literal_key_under_plain_field_name(monkeypatch, capsys):
+    monkeypatch.setattr(proxy, "_KNOWN_SECRET_VALUES", set())
+    monkeypatch.setattr(proxy, "get_master_key", lambda: FAKE_MASTER_KEY)
+    proxy._log_model_defs_yaml([{"model_name": "test/plain", "note": HEX_KEY}])
+    captured = capsys.readouterr()
+    output = captured.out + captured.err
+    assert HEX_KEY not in output            # registered before the first dump
+    assert "<redacted>" in output
+    assert "test/plain" in output           # model ids stay readable (no over-redaction)
+    assert HEX_KEY in proxy._KNOWN_SECRET_VALUES  # stays registered for later echoes
 
 
 def test_register_secret_values_reaches_nested_defs(monkeypatch):

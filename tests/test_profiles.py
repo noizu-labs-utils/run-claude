@@ -636,6 +636,23 @@ def test_local_profile_pins_catalog_context_window(monkeypatch, tmp_path, capsys
         with patch("sys.argv", ["run-claude", "env", "local"]):
             assert main() == 0
         assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS=131072" in capsys.readouterr().out
+        # Scope guard: profiles without `context_window` behave exactly as
+        # develop 051aa00 — the env path exports nothing new, and the agent
+        # path keeps the fable-slot window value (not the opus/sonnet one).
+        from run_claude.agent_runner import _catalog_context_window
+        for pname in ("zai-pro", "anthropic"):
+            p = load_profile(pname)
+            env = agent_runner.build_env_vars_anthropic(p, "http://127.0.0.1:4443", "k")
+            expected = None
+            if not p.meta.env_passthrough:
+                expected = _catalog_context_window(p.meta.effective_fable_model())
+            if expected:
+                assert env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == str(expected)
+            else:
+                assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in env
+            with patch("sys.argv", ["run-claude", "env", pname]):
+                assert main() == 0
+            assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in capsys.readouterr().out
     finally:
         clear_caches()
 

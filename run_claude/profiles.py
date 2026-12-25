@@ -402,6 +402,11 @@ class ProfileMeta:
     # Endpoint-only override: suppress the ANTHROPIC_DEFAULT_*_MODEL exports so
     # Claude Code keeps its own default model selection.
     env_passthrough: bool = False
+    # Opt-in: export CLAUDE_CODE_MAX_CONTEXT_TOKENS on both launch paths so
+    # Claude Code does not guess the window for a catalog-unknown main-tier id
+    # (200k/1M guesses made auto-compact fire at arbitrary thresholds). None =
+    # export nothing (all other profiles behave exactly as before).
+    context_window: int | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ProfileMeta:
@@ -424,6 +429,7 @@ class ProfileMeta:
             extended_extra=extended_extra,
             exclude_models=[m for m in exclude_models if isinstance(m, str)],
             env_passthrough=_coerce_bool(data.get("env_passthrough"), False),
+            context_window=int(data["context_window"]) if data.get("context_window") else None,
         )
 
     def effective_fable_model(self) -> str:

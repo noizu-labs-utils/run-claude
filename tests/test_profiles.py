@@ -552,28 +552,44 @@ def test_hydrate_expands_nested_extra_headers(monkeypatch):
     assert out.litellm_params["drop_params"] is True
 
 
-def test_local_profile_is_anthropic_copy_with_selfhosted_sonnet_haiku(monkeypatch, tmp_path):
+def test_local_profile_is_free_only_with_placeholder_fable(monkeypatch, tmp_path):
     from run_claude.profiles import load_model_definitions, load_profile
 
     _pin_builtin_profile_resolution(monkeypatch, tmp_path)
     clear_caches()
     try:
         local = load_profile("local")
-        anthropic = load_profile("anthropic")
-        assert local is not None and anthropic is not None
-        # 2026-12-15: sonnet/haiku on the tunneled self-hosted models.
+        assert local is not None
+        # 2026-12-25: free-only lane — opus/sonnet on the strata tunneled model,
+        # haiku on the Zeno desktop app, fable on a placeholder id that exists
+        # nowhere. A fable id equal to the sonnet/opus id makes Claude Code
+        # treat the fable slot as credit-gated and drop it to haiku, so the
+        # placeholder must differ from every real tier id and have no model
+        # definition (it is never routed).
+        assert local.meta.opus_model == "strata/qwen3.8-flash"
         assert local.meta.sonnet_model == "strata/qwen3.8-flash"
         assert local.meta.haiku_model == "zeno/socrates-1"
-        assert local.meta.opus_model == anthropic.meta.opus_model
-        assert local.meta.fable_model == anthropic.meta.fable_model
-        # Extended list shared with anthropic via the YAML anchor.
-        assert list(local.meta.extended) == list(anthropic.meta.extended)
+        fable = local.meta.fable_model
+        assert fable == "placeholder/fable-unused"
+        assert fable not in (local.meta.opus_model, local.meta.sonnet_model,
+                             local.meta.haiku_model)
+        # No extended list; paid/metered extras blocklisted (free-only lane).
+        assert list(local.meta.extended) == []
+        assert set(local.meta.exclude_models) == {
+            "ultra", "fast", "cheap", "jimmy/llama3.1-8b",
+        }
         models = load_model_definitions(force_reload=True, quiet=True)
+        assert fable not in models
         for name, port in (("strata/qwen3.8-flash", 8080), ("zeno/socrates-1", 11435)):
             params = models[name].litellm_params
             assert params["api_base"] == f"http://localhost:{port}/v1"
             # Key by reference only, never inlined.
             assert params["api_key"] == "os.environ/STRATA_API_KEY"
+        # Alias ported 2026-12-25 (was the local fable id until today); same
+        # strata server as the sonnet/opus tier.
+        top = models["strata/qwen3.8-flash-top"].litellm_params
+        assert top["api_base"] == "http://localhost:8080/v1"
+        assert top["api_key"] == "os.environ/STRATA_API_KEY"
     finally:
         clear_caches()
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 from unittest.mock import Mock
@@ -132,6 +133,55 @@ def test_add_model_failure_does_not_echo_api_key(monkeypatch, capsys):
 
     captured = capsys.readouterr()
     output = captured.out + captured.err
+    assert FAKE_MODEL_KEY not in output
+    assert FAKE_MASTER_KEY not in output
+    assert "<redacted>" in output
+
+
+# --- known-value scrub (2026-12-25 review): key-name redaction alone misses
+# --- secrets echoed under non-sensitive keys, in message text or in URLs.
+
+HEX_KEY = "a1b2c3d4e5f60718293a4b5c6d7e8f90"  # 32 hex chars, deliberately not sk-
+
+
+def test_env_secret_values_collects_key_named_vars(monkeypatch):
+    monkeypatch.setenv("RC_TEST_API_KEY", HEX_KEY)
+    monkeypatch.setenv("RC_TEST_SHORT_KEY", "short")   # <16 chars: never collected
+    monkeypatch.setenv("RC_TEST_PLAINVAR", HEX_KEY)    # no KEY/TOKEN/... marker: skipped
+    values = proxy._env_secret_values()
+    assert HEX_KEY in values
+    assert "short" not in values
+    assert values.count(HEX_KEY) == 1
+
+
+def test_register_secret_values_reaches_nested_defs(monkeypatch):
+    monkeypatch.setattr(proxy, "_KNOWN_SECRET_VALUES", set())
+    nested = {"models": [{"litellm_params": {"api_key": HEX_KEY}}]}
+    proxy._register_secret_values(nested)
+    assert HEX_KEY in proxy._KNOWN_SECRET_VALUES
+    scrubbed = proxy._scrub_secrets(f"http://host/v1?token={HEX_KEY}", proxy._echo_scrub_list())
+    assert HEX_KEY not in scrubbed and "<redacted>" in scrubbed
+
+
+def test_add_model_json_failure_scrubs_hex_key_from_message_nested_url(monkeypatch, capsys):
+    monkeypatch.setattr(proxy, "_KNOWN_SECRET_VALUES", set())
+    monkeypatch.setenv("RC_TEST_API_KEY", HEX_KEY)
+    body = json.dumps({
+        "error": {"message": f"auth failed for key {HEX_KEY}"},
+        "meta": {"detail": {"trace": HEX_KEY}},
+        "url": f"http://127.0.0.1:9999/v1?token={HEX_KEY}",
+    })
+    resp = Mock(status_code=400, text=body)
+    resp.json.return_value = json.loads(body)  # parses as JSON: key-redact path alone misses it
+    monkeypatch.setattr(proxy, "httpx", Mock(post=Mock(return_value=resp)))
+    monkeypatch.setattr(proxy, "get_proxy_url", lambda: "http://127.0.0.1:4444")
+    monkeypatch.setattr(proxy, "get_master_key", lambda: FAKE_MASTER_KEY)
+
+    assert proxy.add_model(_fake_model_def(), debug=True) is False
+
+    captured = capsys.readouterr()
+    output = captured.out + captured.err
+    assert HEX_KEY not in output        # message field, nested field and URL all scrubbed
     assert FAKE_MODEL_KEY not in output
     assert FAKE_MASTER_KEY not in output
     assert "<redacted>" in output

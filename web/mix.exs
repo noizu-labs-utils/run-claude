@@ -33,7 +33,7 @@ defmodule RunClaudeWeb.MixProject do
       {:phoenix_html, "~> 4.0"},
       {:bandit, "~> 1.0"},
       {:jason, "~> 1.4"},
-      {:hologram, "~> 0.10.0"}
+      {:hologram, "~> 0.13.5"}
     ]
   end
 end

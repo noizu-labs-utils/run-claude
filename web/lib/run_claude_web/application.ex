@@ -21,9 +21,11 @@ defmodule RunClaudeWeb.Application do
 
   @doc "Publishes the endpoint's configured secret to the process env when SECRET_KEY_BASE is unset or empty."
   def publish_secret_key_base do
-    if System.get_env("SECRET_KEY_BASE") in [nil, ""] do
+    env = System.get_env("SECRET_KEY_BASE")
+
+    if is_nil(env) or String.trim(env) == "" do
       secret = (Application.get_env(:run_claude_web, RunClaudeWeb.Endpoint) || [])[:secret_key_base]
-      if is_binary(secret) and secret != "", do: System.put_env("SECRET_KEY_BASE", secret)
+      if is_binary(secret) and String.trim(secret) != "", do: System.put_env("SECRET_KEY_BASE", secret)
     end
   end
 end

@@ -3,6 +3,16 @@ defmodule RunClaudeWeb.Application do
 
   @impl true
   def start(_type, _args) do
+    # Hologram 0.13 reads SECRET_KEY_BASE from the process environment at
+    # request time; publish the endpoint's configured secret when the env var
+    # is unset/empty. Done here because the app env is loaded by start time —
+    # during runtime.exs evaluation the application environment is not yet
+    # applied, so config reads there return nil.
+    unless System.get_env("SECRET_KEY_BASE") in [nil, ""] do
+      secret = (Application.get_env(:run_claude_web, RunClaudeWeb.Endpoint) || [])[:secret_key_base]
+      if is_binary(secret) and secret != "", do: System.put_env("SECRET_KEY_BASE", secret)
+    end
+
     children = [
       {Phoenix.PubSub, name: RunClaudeWeb.PubSub},
       RunClaudeWeb.Endpoint
